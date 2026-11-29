@@ -200,19 +200,22 @@ function getRectSegments(r: Rect): [number, number, number, number][] {
   ]
 }
 
-const WALL_CACHE: Partial<Record<ArenaId, [number, number, number, number][]>> = {}
+const WALL_CACHE: Record<string, [number, number, number, number][]> = {}
 
-function getWallSegments(arenaId: ArenaId = "standard"): [number, number, number, number][] {
-  const cached = WALL_CACHE[arenaId]
+function getWallSegments(arenaId: ArenaId = "standard", tick = 0): [number, number, number, number][] {
+  const arena = getArena(arenaId)
+  const doorOpen = arenaId === "reactor" && tick >= Math.round(1.5 * TPS)
+  const key = `${arenaId}:${doorOpen ? "open" : "closed"}`
+  const cached = WALL_CACHE[key]
   if (cached) return cached
+  const obstacles = doorOpen && arena.reactorDoor
+    ? arena.obstacles.filter((o) => !(o.x === arena.reactorDoor!.x && o.y === arena.reactorDoor!.y && o.w === arena.reactorDoor!.w && o.h === arena.reactorDoor!.h))
+    : arena.obstacles
   const built: [number, number, number, number][] = [
-    [0, 0, W, 0],
-    [W, 0, W, H],
-    [W, H, 0, H],
-    [0, H, 0, 0],
-    ...getArena(arenaId).obstacles.flatMap(getRectSegments),
+    [0, 0, W, 0], [W, 0, W, H], [W, H, 0, H], [0, H, 0, 0],
+    ...obstacles.flatMap(getRectSegments),
   ]
-  WALL_CACHE[arenaId] = built
+  WALL_CACHE[key] = built
   return built
 }
 
@@ -243,9 +246,12 @@ export function traceLaser(
   shooterId: string,
   activeUnits: TraceLaserUnit[],
   arenaId: ArenaId = "standard",
+  tick = 0,
 ): { segments: LaserSegment[]; hits: TraceLaserHit[]; bounces: number; portalCount: number; portalPoints: Point[] } {
-  const wallSegs = getWallSegments(arenaId)
-  const portals = getArena(arenaId).portals
+  const arena = getArena(arenaId)
+  const wallSegs = getWallSegments(arenaId, tick)
+  const portals = arena.portals
+  const mirrors = arena.mirrors ?? []
   let px = ox
   let py = oy
   let dx = Math.cos(angle)
@@ -263,6 +269,8 @@ export function traceLaser(
     let bestShield: { hit: { t: number; x: number; y: number }; unit: TraceLaserUnit } | null = null
     let bestPortalT = Infinity
     let bestPortal: { hit: { t: number; x: number; y: number }; exit: Point & { radius: number } } | null = null
+    let bestMirrorT = Infinity
+    let bestMirror: { hit: { t: number; x: number; y: number }; segment: [Point, Point] } | null = null
 
     for (const s of wallSegs) {
       const h = raySegmentHit(px, py, dx, dy, s[0], s[1], s[2], s[3])
@@ -293,13 +301,19 @@ export function traceLaser(
       }
     }
 
-    const stopT = Math.min(bestWallT, bestShieldT, bestPortalT)
+    for (const segment of mirrors) {
+      const h = raySegmentHit(px, py, dx, dy, segment[0].x, segment[0].y, segment[1].x, segment[1].y)
+      if (h && h.t < bestMirrorT) { bestMirrorT = h.t; bestMirror = { hit: h, segment } }
+    }
+    const stopT = Math.min(bestWallT, bestShieldT, bestPortalT, bestMirrorT)
     const endPt =
-      bestShield && bestShieldT <= bestWallT && bestShieldT <= bestPortalT
+      bestShield && bestShieldT <= bestWallT && bestShieldT <= bestPortalT && bestShieldT <= bestMirrorT
         ? bestShield.hit
-        : bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT
+        : bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT && bestPortalT < bestMirrorT
           ? bestPortal.hit
-          : bestWallHit ?? { x: px + dx * 900, y: py + dy * 900 }
+          : bestMirror && bestMirrorT < bestWallT && bestMirrorT < bestShieldT && bestMirrorT < bestPortalT
+            ? bestMirror.hit
+            : bestWallHit ?? { x: px + dx * 900, y: py + dy * 900 }
 
     for (const u of activeUnits) {
       if (!u.alive) continue
@@ -312,6 +326,21 @@ export function traceLaser(
     }
 
     segments.push({ x1: px, y1: py, x2: endPt.x, y2: endPt.y, bounce: bounces })
+
+    if (bestMirror && bestMirrorT < bestWallT && bestMirrorT < bestShieldT && bestMirrorT < bestPortalT && bounces < MAX_BOUNCES) {
+      bounces++
+      const sx = bestMirror.segment[1].x - bestMirror.segment[0].x
+      const sy = bestMirror.segment[1].y - bestMirror.segment[0].y
+      let nx = -sy, ny = sx
+      const nLen = Math.hypot(nx, ny) || 1
+      nx /= nLen; ny /= nLen
+      const dot = dx * nx + dy * ny
+      dx -= 2 * dot * nx; dy -= 2 * dot * ny
+      const dLen = Math.hypot(dx, dy) || 1
+      dx /= dLen; dy /= dLen
+      px = endPt.x + dx * 2; py = endPt.y + dy * 2
+      continue
+    }
 
     if (bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT && portalCount < 2) {
       portalCount++
@@ -339,7 +368,6 @@ export function traceLaser(
       dy /= len
       px = endPt.x + dx * 2
       py = endPt.y + dy * 2
-      bounces++
     } else {
       break
     }
@@ -356,6 +384,8 @@ interface InternalUnit extends SimUnitSnapshot {
   portalOffsetX: number
   portalOffsetY: number
   portalExitId: "a" | "b" | null
+  pathDistance: number
+  chargeTicksAccum: number
 }
 
 function getCoreOwner(core: SimCoreSnapshot, unitList: SimUnitSnapshot[]): CoreOwner {
@@ -470,6 +500,8 @@ export function runSimulation(
     portalOffsetX: 0,
     portalOffsetY: 0,
     portalExitId: null,
+    pathDistance: 0,
+    chargeTicksAccum: 0,
   }))
 
   const cores: SimCoreSnapshot[] = arena.cores.map((c) => ({
@@ -504,7 +536,12 @@ export function runSimulation(
     for (const u of units) {
       if (!u.alive) continue
       const speed = getUnitSpeed(u.role, u.team, blueOverclock)
-      const sample = samplePath(u.path, t * speed)
+      const chronoUnits = units.filter((e) => e.alive && e.role === "eon" && e.deployed)
+      const inChrono = chronoUnits.some((e) => dist(u.x, u.y, e.x, e.y) <= 88)
+      const inSpeedPanel = (arena.speedPanels ?? []).some((panel) => pointInRect(u.x, u.y, panel))
+      const movementScale = (inChrono ? 0.45 : 1) * (inSpeedPanel ? 1.6 : 1)
+      u.pathDistance += speed * DT * movementScale
+      const sample = samplePath(u.path, u.pathDistance)
       let px = sample.x + u.portalOffsetX
       let py = sample.y + u.portalOffsetY
       const portals = arena.portals
@@ -536,15 +573,16 @@ export function runSimulation(
       if (sample.finished && !u.finishedMove) {
         u.finishedMove = true
         u.arrivedTick = tick
-        if (u.role === "shield") {
+        if (u.role === "shield" || u.role === "eon") {
           u.deployed = true
         }
       }
       if (u.role === "sniper" && u.finishedMove && !u.fired) {
-        const elapsed = tick - u.arrivedTick
+        const chronoSlow = units.some((e) => e.alive && e.role === "eon" && e.deployed && dist(u.x, u.y, e.x, e.y) <= 88)
+        if (tick > u.arrivedTick) u.chargeTicksAccum += chronoSlow ? 0.5 : 1
         u.charging = true
-        u.chargeProg = clamp(elapsed / CHARGE_TICKS, 0, 1)
-        if (elapsed === 1) {
+        u.chargeProg = clamp(u.chargeTicksAccum / CHARGE_TICKS, 0, 1)
+        if (u.chargeTicksAccum < 1.01 && tick > u.arrivedTick) {
           addEvent(tick, "charge", "", u.x, u.y, u.team === "blue" ? "#00f0ff" : "#ff2e63")
         }
       }
@@ -594,14 +632,14 @@ export function runSimulation(
 
     // 3. Sniper firing + friendly fire + shield ricochets
     const firingSnipers = units.filter(
-      (u) => u.alive && u.role === "sniper" && u.finishedMove && !u.fired && tick - u.arrivedTick >= CHARGE_TICKS,
+      (u) => u.alive && u.role === "sniper" && u.finishedMove && !u.fired && u.chargeTicksAccum >= CHARGE_TICKS,
     )
     const victimsThisTick: Array<TraceLaserHit & { shooterTeam: Team }> = []
     for (const s of firingSnipers) {
       s.fired = true
       s.firedTick = tick
       s.charging = false
-      const trace = traceLaser(s.x, s.y, s.angle, s.id, units, arenaId)
+      const trace = traceLaser(s.x, s.y, s.angle, s.id, units, arenaId, tick)
       activeLasers.push({
         segments: trace.segments,
         color: s.team === "blue" ? "#00f0ff" : "#ff2e63",
