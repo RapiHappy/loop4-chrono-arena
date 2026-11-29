@@ -13,7 +13,7 @@ const DEFAULT_SAVE: SaveData = {
   wins: 0,
   unlockedOverclock: false,
   overclockEnabled: false,
-  selectedArena: "standard",
+  selectedArena: "prism",
 }
 
 export const saveState = signal<SaveData>({ ...DEFAULT_SAVE })
@@ -26,7 +26,7 @@ export function loadProgress(): SaveData {
       return saveState.value
     }
     const parsed = JSON.parse(raw) as Partial<SaveData>
-    const arena: ArenaId = parsed.selectedArena === "citadel" ? "citadel" : "standard"
+    const arena: ArenaId = parsed.selectedArena === "rift" || parsed.selectedArena === "prism" || parsed.selectedArena === "reactor" ? parsed.selectedArena : "prism"
     const unlocked = !!parsed.unlockedOverclock || (typeof parsed.wins === "number" && parsed.wins >= 1)
     saveState.value = {
       wins: typeof parsed.wins === "number" && parsed.wins >= 0 ? Math.floor(parsed.wins) : 0,

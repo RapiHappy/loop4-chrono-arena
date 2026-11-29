@@ -1,0 +1,20 @@
+{
+  "name": "loop4_prologue_hotkeys",
+  "width": 1280,
+  "height": 720,
+  "steps": [
+    { "expect": { "screen": "start", "node": "play-prologue" } },
+    { "tap": "play-prologue", "expect": { "log": "startMatch mode=prologue" } },
+    { "frames": 255, "expect": { "node": "final-modal", "text": "1.8 СЕК ДО УДАРА" } },
+    { "tap": "btn-rematch", "expect": { "log": "startMatch mode=ai" } },
+    { "key": "Digit2", "ms": 50 },
+    { "drag": { "x": 640, "y": 530 }, "to": { "x": 640, "y": 420 }, "ms": 180 },
+    { "key": "KeyQ", "ms": 50 },
+    { "key": "KeyE", "ms": 50 },
+    { "key": "KeyR", "ms": 50, "expect": { "text": "0.0с" } },
+    { "key": "Digit4", "ms": 50 },
+    { "drag": { "x": 640, "y": 530 }, "to": { "x": 640, "y": 390 }, "ms": 180 },
+    { "key": "Space", "ms": 50, "expect": { "log": "playStart round=1" } },
+    { "frames": 255, "expect": { "log": "roundEnd round=1" } }
+  ]
+}

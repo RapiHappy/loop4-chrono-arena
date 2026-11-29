@@ -1,0 +1,15 @@
+{
+  "name": "loop4_rift_portal_live",
+  "width": 1280,
+  "height": 800,
+  "steps": [
+    { "expect": { "screen": "start", "node": "open-select" } },
+    { "tap": "open-select", "expect": { "screen": "select", "node": "btn-arena-rift" } },
+    { "tap": "btn-arena-rift", "expect": { "node": "btn-arena-rift", "text": "ВЫБРАНО" } },
+    { "tap": "btn-select-play-ai", "expect": { "log": "arena=rift" } },
+    { "tap": "role-runner" },
+    { "drag": { "x": 440, "y": 584 }, "to": { "x": 440, "y": 290 }, "ms": 220 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
+    { "frames": 150, "expect": { "log": "portal event" } }
+  ]
+}

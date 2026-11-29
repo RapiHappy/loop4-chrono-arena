@@ -80,7 +80,7 @@ export interface RenderInput {
 
 export function getHandlePos(plan: UnitPlan | null): { cx: number; cy: number; hx: number; hy: number } | null {
   if (!plan || !plan.path || plan.path.length === 0) return null
-  if (plan.role === "runner") return null
+  if (plan.role === "runner" || plan.role === "eon") return null
   const end = plan.path[plan.path.length - 1]
   const r = 52
   return {
@@ -111,19 +111,48 @@ export class ArenaRenderer {
   private buildArenaBitmap(arenaId: ArenaId): Bitmap {
     const arena = getArena(arenaId)
     const isCitadel = arenaId === "citadel"
+    const isRift = arenaId === "rift"
+    const isPrism = arenaId === "prism"
+    const isReactor = arenaId === "reactor"
     const c = new Canvas(W, H, { pixelRatio: 2 })
     const bgGrad = c.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.72)
-    bgGrad.addColorStop(0, isCitadel ? "#17112b" : "#0e172c")
-    bgGrad.addColorStop(1, isCitadel ? "#080612" : "#060a14")
+    bgGrad.addColorStop(0, isReactor ? "#3a2110" : isPrism ? "#10284a" : isRift ? "#25103e" : isCitadel ? "#17112b" : "#0e172c")
+    bgGrad.addColorStop(1, isReactor ? "#120c08" : isPrism ? "#060d1f" : isRift ? "#0d071a" : isCitadel ? "#080612" : "#060a14")
     c.fillStyle = bgGrad
     c.fillRect(0, 0, W, H)
 
-    // Tactical grid
-    c.strokeStyle = isCitadel ? "rgba(168, 85, 247, 0.065)" : "rgba(0, 240, 255, 0.045)"
+    // One batched path for the full orthogonal arena grid.
+    c.strokeStyle = isReactor ? "rgba(251,146,60,0.10)" : isPrism ? "rgba(72,150,255,0.12)" : isRift || isCitadel ? "rgba(168,85,247,0.10)" : "rgba(0,240,255,0.045)"
     c.lineWidth = 1
+    c.beginPath()
     for (let g = 50; g < W; g += 50) {
-      c.beginPath().moveTo(g, 0).lineTo(g, H).stroke()
-      c.beginPath().moveTo(0, g).lineTo(W, g).stroke()
+      c.moveTo(g, 0); c.lineTo(g, H)
+      c.moveTo(0, g); c.lineTo(W, g)
+    }
+    c.stroke()
+
+    if (isPrism) {
+      c.save()
+      c.strokeStyle = "rgba(0,245,160,0.07)"
+      c.lineWidth = 1
+      c.beginPath()
+      for (let d = -H; d <= W; d += 34) { c.moveTo(d, 0); c.lineTo(d + H, H) }
+      c.stroke()
+      c.strokeStyle = "rgba(80,140,255,0.08)"
+      c.beginPath()
+      for (let d = 0; d <= W + H; d += 70) { c.moveTo(d, 0); c.lineTo(d - H, H) }
+      c.stroke()
+      c.restore()
+    }
+    if (isReactor) {
+      c.save()
+      c.translate(W / 2, H / 2)
+      c.strokeStyle = "rgba(251,146,60,0.12)"
+      c.lineWidth = 1
+      c.beginPath()
+      for (let rr = 54; rr <= 220; rr += 28) c.arc(0, 0, rr, 0, Math.PI * 2)
+      c.stroke()
+      c.restore()
     }
 
     // Center line & core rings
@@ -155,37 +184,161 @@ export class ArenaRenderer {
     c.lineWidth = 2
     c.beginPath().moveTo(0, H - BASE_H).lineTo(W, H - BASE_H).stroke()
 
-    c.font = "bold 11px sans-serif"
+    c.font = "bold 14px sans-serif"
     c.textAlign = "center"
     c.fillStyle = "rgba(255, 115, 150, 0.78)"
-    c.fillText("БАЗА КРАСНЫХ (+2 ЗА ДОСТАВКУ)", W / 2, 18)
+    c.fillText("▲ БАЗА ВРАГА", W / 2, 22)
     c.fillStyle = "rgba(115, 244, 255, 0.82)"
-    c.fillText("БАЗА СИНИХ — СТАРТ ЗДЕСЬ (+2 ЗА ДОСТАВКУ)", W / 2, H - 12)
+    c.fillText("▼ ТВОЯ БАЗА  •  ДОСТАВКА +2", W / 2, H - 18)
 
     for (const r of arena.obstacles) {
       c.fillStyle = "rgba(0, 0, 0, 0.45)"
       c.beginPath().roundRect(r.x + 3, r.y + 5, r.w, r.h, 6).fill()
 
       const obGrad = c.createLinearGradient(r.x, r.y, r.x, r.y + r.h)
-      obGrad.addColorStop(0, isCitadel ? "#322354" : "#223359")
-      obGrad.addColorStop(1, isCitadel ? "#17102a" : "#121b33")
+      obGrad.addColorStop(0, isRift || isCitadel ? "#322354" : "#223359")
+      obGrad.addColorStop(1, isRift || isCitadel ? "#17102a" : "#121b33")
       c.fillStyle = obGrad
-      c.strokeStyle = isCitadel ? "rgba(192, 132, 252, 0.60)" : "rgba(130, 185, 255, 0.55)"
+      c.strokeStyle = isRift || isCitadel ? "rgba(192, 132, 252, 0.60)" : "rgba(130, 185, 255, 0.55)"
       c.lineWidth = 2
-      c.beginPath().roundRect(r.x, r.y, r.w, r.h, 6).fill().stroke()
-
-      c.fillStyle = isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
+      c.beginPath().moveTo(r.x+7,r.y).lineTo(r.x+r.w-7,r.y).lineTo(r.x+r.w,r.y+7).lineTo(r.x+r.w,r.y+r.h-7).lineTo(r.x+r.w-7,r.y+r.h).lineTo(r.x+7,r.y+r.h).lineTo(r.x,r.y+r.h-7).lineTo(r.x,r.y+7).closePath().fill().stroke()
+      c.fillStyle = "#0B1324"
+      c.beginPath().roundRect(r.x+7,r.y+4,Math.max(2,r.w-14),Math.max(2,r.h-8),3).fill()
+      c.strokeStyle = "rgba(220,240,255,0.16)";c.lineWidth=1
+      c.beginPath().moveTo(r.x+9,r.y+3).lineTo(r.x+r.w-9,r.y+3).stroke()
+      c.fillStyle = isPrism ? "rgba(0,245,160,0.34)" : isReactor ? "rgba(251,146,60,0.34)" : isRift || isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
       c.fillRect(r.x + 10, r.y + r.h / 2 - 2, r.w - 20, 4)
     }
 
     // Arena frame border
-    c.strokeStyle = isCitadel ? "rgba(168, 85, 247, 0.38)" : "rgba(0, 240, 255, 0.32)"
-    c.lineWidth = 3
-    c.strokeRect(1.5, 1.5, W - 3, H - 3)
+    c.strokeStyle=isRift||isCitadel?"rgba(192,132,252,0.55)":isPrism?"rgba(0,245,160,0.48)":isReactor?"rgba(251,146,60,0.55)":"rgba(0,240,255,0.32)";c.lineWidth=3;c.strokeRect(1.5,1.5,W-3,H-3)
+    c.strokeStyle=isPrism?"#00f5a0":isReactor?"#fb923c":"#c084fc";c.lineWidth=4
+    for(const [x,y,sx,sy] of [[12,12,1,1],[W-12,12,-1,1],[12,H-12,1,-1],[W-12,H-12,-1,-1]] as const){c.beginPath().moveTo(x,y+sy*34).lineTo(x,y).lineTo(x+sx*34,y).stroke()}
 
     const bmp = c.toBitmap()
     c.destroy()
     return bmp
+  }
+
+  private drawPortals(c: Canvas, arenaId: ArenaId, time: number): void {
+    const portals = getArena(arenaId).portals
+    if (!portals) return
+    c.save()
+    c.strokeStyle = "rgba(168,85,247,0.24)"
+    c.lineWidth = 1.5
+    c.setLineDash([5, 8])
+    c.beginPath().moveTo(portals.a.x, portals.a.y).lineTo(portals.b.x, portals.b.y).stroke()
+    c.setLineDash([])
+    for (const [p, phase] of [[portals.a, 0], [portals.b, 1.7]] as const) {
+      c.save()
+      c.translate(p.x, p.y)
+      const pulse = 0.78 + Math.sin(time * 3.2 + phase) * 0.12
+      c.globalAlpha = pulse
+      for (let ring = 0; ring < 3; ring++) {
+        c.save()
+        c.rotate(time * (ring === 0 ? 1.05 : ring === 1 ? -1.35 : 0.72) + phase + ring * 2.0)
+        c.strokeStyle = ring === 0 ? "#00e5ff" : ring === 1 ? "#ff4fd8" : "#f8fbff"
+        c.lineWidth = ring === 2 ? 1.4 : 2.4
+        c.beginPath().arc(0, 0, p.radius - ring * 5, -0.82, 1.48).stroke()
+        c.restore()
+      }
+      c.fillStyle = "#f8fbff"
+      c.globalAlpha = pulse * 0.9
+      c.beginPath().arc(0, 0, 4.2, 0, Math.PI * 2).fill()
+      c.fillStyle = "#00e5ff"
+      c.globalAlpha = pulse * 0.32
+      c.beginPath().arc(0, 0, 8, 0, Math.PI * 2).fill()
+      c.restore()
+    }
+    c.restore()
+  }
+
+  private drawArenaOverlays(c: Canvas, arenaId: ArenaId, time: number, tick: number): void {
+    const arena = getArena(arenaId)
+    c.save()
+    c.globalAlpha = 0.94 + Math.sin(time * 4) * 0.06
+    for (const panel of arena.speedPanels ?? []) {
+      c.fillStyle = "rgba(251,146,60,0.16)"
+      c.strokeStyle = "rgba(251,146,60,0.9)"
+      c.lineWidth = 1.5
+      c.beginPath().roundRect(panel.x, panel.y, panel.w, panel.h, 8).fill().stroke()
+      c.strokeStyle = "rgba(255,215,160,0.2)"
+      c.lineWidth = 5
+      c.beginPath().moveTo(panel.x + 5, panel.y + panel.h / 2).lineTo(panel.x + panel.w - 5, panel.y + panel.h / 2).stroke()
+      c.strokeStyle = "#fed7aa"
+      c.lineWidth = 1.5
+      const offset = (time * 48) % 18
+      for (let k = -1; k < 2; k++) {
+        const x = panel.x + panel.w / 2 + k * 18 + offset - 9
+        c.beginPath().moveTo(x - 5, panel.y + panel.h / 2 - 7).lineTo(x + 2, panel.y + panel.h / 2).lineTo(x - 5, panel.y + panel.h / 2 + 7).stroke()
+      }
+      c.fillStyle = "#fff1dc"
+      c.font = "bold 9px monospace"
+      c.textAlign = "center"
+      c.fillText("1.6×", panel.x + panel.w / 2, panel.y + panel.h - 7)
+    }
+    for (const m of arena.mirrors ?? []) {
+      c.lineCap = "round"
+      c.strokeStyle = "rgba(0,245,160,0.20)"
+      c.lineWidth = 14
+      c.beginPath().moveTo(m[0].x, m[0].y).lineTo(m[1].x, m[1].y).stroke()
+      c.strokeStyle = "#00f5a0"
+      c.globalAlpha = 1
+      c.lineWidth = 4
+      c.beginPath().moveTo(m[0].x, m[0].y).lineTo(m[1].x, m[1].y).stroke()
+      c.strokeStyle = "rgba(255,255,255,0.9)"
+      c.lineWidth = 1
+      c.beginPath().moveTo(m[0].x, m[0].y).lineTo(m[1].x, m[1].y).stroke()
+      c.fillStyle = "#dffff3"
+      c.beginPath().arc(m[0].x, m[0].y, 4, 0, Math.PI * 2).arc(m[1].x, m[1].y, 4, 0, Math.PI * 2).fill()
+      const shine = (time * 0.6) % 1
+      const sx = m[0].x + (m[1].x - m[0].x) * shine
+      const sy = m[0].y + (m[1].y - m[0].y) * shine
+      c.strokeStyle = "#ffffff"
+      c.lineWidth = 2
+      c.beginPath().moveTo(sx - 7, sy - 5).lineTo(sx + 7, sy + 5).stroke()
+    }
+    if (arena.reactorDoor) {
+      const d = arena.reactorDoor
+      const elapsed = tick / TPS
+      const opened = tick >= Math.round(1.5 * TPS)
+      const remain = Math.max(0, 1.5 - elapsed)
+      c.fillStyle = opened ? "#10111c" : "#4a260f"
+      c.fillRect(d.x, d.y, d.w, d.h)
+      c.strokeStyle = opened ? "rgba(251,146,60,0.45)" : "#fb923c"
+      c.lineWidth = 2.5
+      c.strokeRect(d.x, d.y, d.w, d.h)
+      if (!opened) {
+        c.strokeStyle = "#fed7aa"
+        c.lineWidth = 1.5
+        c.beginPath().moveTo(d.x + 5, d.y + 5).lineTo(d.x + d.w - 5, d.y + d.h - 5).moveTo(d.x + d.w - 5, d.y + 5).lineTo(d.x + 5, d.y + d.h - 5).stroke()
+      }
+      c.strokeStyle = "rgba(251,146,60,0.18)"
+      c.lineWidth = 8
+      c.beginPath().arc(W / 2, H / 2, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, elapsed / 1.5)).stroke()
+      c.strokeStyle = opened ? "#fed7aa" : "#fb923c"
+      c.lineWidth = 2
+      c.beginPath().arc(W / 2, H / 2, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, elapsed / 1.5)).stroke()
+      c.fillStyle = "#fff1dc"
+      c.font = "bold 11px monospace"
+      c.textAlign = "center"
+      c.fillText(opened ? "GATE OPEN" : remain.toFixed(2) + "s", W / 2, H / 2 + 78)
+    }
+    c.restore()
+  }
+
+  private drawEchoMarkers(c: Canvas, sim: SimResult | null): void {
+    if (!sim) return
+    c.save()
+    for (const u of sim.finalUnits) {
+      if (u.alive || u.deathTick < 0) continue
+      c.globalAlpha=0.5+Math.sin(u.deathTick*0.1)*0.12
+      c.strokeStyle="#c084fc"; c.lineWidth=2; c.setLineDash([4,5])
+      c.beginPath().arc(u.x,u.y,22,0,Math.PI*2).stroke(); c.setLineDash([])
+      c.fillStyle="#e9d5ff"; c.font="bold 10px monospace"; c.textAlign="center"
+      c.fillText(`☠ ${(u.deathTick / TPS).toFixed(1)}с`,u.x,u.y-29)
+    }
+    c.restore()
   }
 
   private drawCore(c: Canvas, core: SimCoreSnapshot, pulse: number): void {
@@ -193,25 +346,22 @@ export class ArenaRenderer {
     c.save()
     c.translate(core.x, core.y)
     const r = CORE_RADIUS + Math.sin(pulse * 4.5 + core.id) * 1.3
-    const grad = c.createRadialGradient(0, 0, 2, 0, 0, r * 2.2)
-    grad.addColorStop(0, "rgba(255, 225, 130, 0.85)")
-    grad.addColorStop(0.55, "rgba(255, 185, 60, 0.25)")
-    grad.addColorStop(1, "rgba(255, 209, 102, 0)")
-    c.fillStyle = grad
-    c.beginPath().arc(0, 0, r * 2.2, 0, Math.PI * 2).fill()
-
+    c.globalAlpha = 0.22
+    c.fillStyle = "#ffb703"
+    c.beginPath().arc(0, 0, r * 2, 0, Math.PI * 2).fill()
+    c.globalAlpha = 0.72
+    c.strokeStyle = "#ffd166"
+    c.lineWidth = 1
+    c.setLineDash([2, 4])
+    c.beginPath().arc(0, 0, r + 7, pulse * 1.5 + core.id, pulse * 1.5 + core.id + Math.PI * 1.72).stroke()
+    c.setLineDash([])
     c.rotate(pulse * 1.2 + core.id)
     c.fillStyle = "#ffb703"
     c.strokeStyle = "#fff8db"
-    c.lineWidth = 2
-    c.beginPath()
-      .moveTo(0, -r)
-      .lineTo(r * 0.82, 0)
-      .lineTo(0, r)
-      .lineTo(-r * 0.82, 0)
-      .closePath()
-      .fill()
-      .stroke()
+    c.lineWidth = 1.8
+    c.beginPath().moveTo(0, -r).lineTo(r * 0.82, 0).lineTo(0, r).lineTo(-r * 0.82, 0).closePath().fill().stroke()
+    c.fillStyle = "#ffffff"
+    c.beginPath().moveTo(0, -r * 0.48).lineTo(r * 0.32, 0).lineTo(0, r * 0.48).lineTo(-r * 0.32, 0).closePath().fill()
     c.restore()
   }
 
@@ -245,193 +395,200 @@ export class ArenaRenderer {
   private drawUnit(c: Canvas, u: Partial<SimUnitSnapshot> & { team: Team; role: Role; x: number; y: number; angle: number; moveAngle: number; alive: boolean }, alpha = 1.0, isNewThisRound = false, animTime = 0): void {
     if (!u.alive) {
       c.save()
-      c.globalAlpha = 0.35 * alpha
-      c.strokeStyle = u.team === "blue" ? "#00f0ff" : "#ff2e63"
-      c.lineWidth = 2.5
-      c.lineCap = "round"
-      c.beginPath()
-        .moveTo(u.x - 9, u.y - 9)
-        .lineTo(u.x + 9, u.y + 9)
-        .moveTo(u.x + 9, u.y - 9)
-        .lineTo(u.x - 9, u.y + 9)
-        .stroke()
-      c.beginPath().arc(u.x, u.y, 12, 0, Math.PI * 2)
-      c.lineWidth = 1
-      c.stroke()
+      c.globalAlpha = 0.34 * alpha
+      c.strokeStyle = u.team === "blue" ? "#00e5ff" : "#fb7185"
+      c.lineWidth = 2
+      c.beginPath().moveTo(u.x - 9, u.y - 9).lineTo(u.x + 9, u.y + 9).moveTo(u.x + 9, u.y - 9).lineTo(u.x - 9, u.y + 9).stroke()
+      c.beginPath().arc(u.x, u.y, 12, 0, Math.PI * 2).stroke()
       c.restore()
       return
     }
-
-    const isBlue = u.team === "blue"
-    const col = isBlue ? "#00f0ff" : "#ff2e63"
-    const colSoft = isBlue ? "rgba(0, 240, 255, 0.22)" : "rgba(255, 46, 99, 0.22)"
-    const hullDark = isBlue ? "#0b1930" : "#260d1c"
-    const hullMid = isBlue ? "#132a4f" : "#3d152c"
-
+    const blue = u.team === "blue"
+    const col = blue ? "#00e5ff" : "#fb7185"
+    const colDark = blue ? "#073044" : "#351323"
+    const hull = "#081122"
+    const hull2 = "#12213a"
+    const strokeNeon = (width: number) => {
+      c.strokeStyle = col
+      c.globalAlpha = alpha * 0.20
+      c.lineWidth = width + 6
+      c.stroke()
+      c.globalAlpha = alpha
+      c.lineWidth = width
+      c.stroke()
+      c.strokeStyle = "#f8fbff"
+      c.globalAlpha = alpha * 0.82
+      c.lineWidth = Math.max(0.8, width * 0.28)
+      c.stroke()
+      c.globalAlpha = alpha
+    }
     c.save()
     c.globalAlpha = alpha
     c.translate(u.x, u.y)
-
     if (isNewThisRound) {
-      c.save()
-      const pulseR = UNIT_RADIUS + 8 + Math.sin(animTime * 10) * 2
       c.strokeStyle = "#ffd166"
-      c.lineWidth = 2
-      c.globalAlpha = 0.85 * alpha
-      c.setLineDash([5, 4])
-      c.beginPath().arc(0, 0, pulseR, 0, Math.PI * 2).stroke()
+      c.lineWidth = 1.5
+      c.setLineDash([4, 4])
+      c.beginPath().arc(0, 0, UNIT_RADIUS + 8 + Math.sin(animTime * 8) * 2, 0, Math.PI * 2).stroke()
       c.setLineDash([])
-      c.restore()
     }
-
     if (u.carrying) {
-      c.save()
-      c.strokeStyle = "rgba(255, 209, 102, 0.82)"
-      c.lineWidth = 2.2
+      c.strokeStyle = "rgba(255,209,102,0.75)"
+      c.lineWidth = 1.5
       c.beginPath().arc(0, 0, UNIT_RADIUS + 5, 0, Math.PI * 2).stroke()
-      c.restore()
     }
 
-    if (u.role === "sniper" && u.charging) {
-      const prog = u.chargeProg ?? 0
+    if (u.role === "eon" && u.deployed) {
+      c.fillStyle = "rgba(168,85,247,0.08)"
+      c.beginPath().arc(0, 0, 88, 0, Math.PI * 2).fill()
+      c.strokeStyle = "rgba(192,132,252,0.42)"
+      c.lineWidth = 1
+      c.beginPath().arc(0, 0, 88, 0, Math.PI * 2).stroke()
       c.save()
-      c.strokeStyle = col
-      c.globalAlpha = (0.35 + prog * 0.55) * alpha
-      c.lineWidth = 1.5 + prog * 1.5
-      c.setLineDash([7, 6])
-      c.beginPath().moveTo(0, 0).lineTo(Math.cos(u.angle) * 650, Math.sin(u.angle) * 650).stroke()
+      c.rotate(animTime * 0.55)
+      c.strokeStyle = "rgba(216,180,254,0.72)"
+      c.setLineDash([3, 7])
+      c.lineWidth = 1
+      c.beginPath().arc(0, 0, 86, 0, Math.PI * 2).stroke()
       c.setLineDash([])
-      c.lineWidth = 3
-      c.beginPath().arc(0, 0, UNIT_RADIUS + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog).stroke()
       c.restore()
     }
-
-    if (u.role === "shield" && u.deployed) {
-      c.save()
-      c.rotate(u.angle)
-      c.strokeStyle = "rgba(46, 229, 157, 0.38)"
-      c.lineWidth = 12
-      c.lineCap = "round"
-      c.beginPath().moveTo(-SHIELD_HALF_LEN, 0).lineTo(SHIELD_HALF_LEN, 0).stroke()
-      c.strokeStyle = "#a7ffeb"
-      c.lineWidth = 5
-      c.beginPath().moveTo(-SHIELD_HALF_LEN, 0).lineTo(SHIELD_HALF_LEN, 0).stroke()
-      c.strokeStyle = "#ffffff"
-      c.lineWidth = 1.8
-      c.stroke()
-      c.fillStyle = "#2ee59d"
-      c.beginPath().arc(-SHIELD_HALF_LEN, 0, 3.5, 0, Math.PI * 2).arc(SHIELD_HALF_LEN, 0, 3.5, 0, Math.PI * 2).fill()
-      c.restore()
-    }
-
-    c.fillStyle = colSoft
-    c.beginPath().arc(0, 0, UNIT_RADIUS + 3, 0, Math.PI * 2).fill()
 
     if (u.role === "runner") {
       c.rotate(u.moveAngle)
       if (u.moving) {
-        const flicker = 6 + Math.sin(animTime * 42 + (u.roundAdded || 0)) * 3
-        c.fillStyle = "rgba(255, 209, 102, 0.85)"
-        c.beginPath()
-          .moveTo(-UNIT_RADIUS + 4, -4.5)
-          .lineTo(-UNIT_RADIUS - flicker, 0)
-          .lineTo(-UNIT_RADIUS + 4, 4.5)
-          .closePath()
-          .fill()
-      }
-      c.fillStyle = hullDark
-      c.strokeStyle = col
-      c.lineWidth = 2.4
-      c.beginPath()
-        .moveTo(UNIT_RADIUS + 4, 0)
-        .lineTo(2, -UNIT_RADIUS + 4)
-        .lineTo(-UNIT_RADIUS + 1, -UNIT_RADIUS)
-        .lineTo(-UNIT_RADIUS + 6, -4)
-        .lineTo(-UNIT_RADIUS + 6, 4)
-        .lineTo(-UNIT_RADIUS + 1, UNIT_RADIUS)
-        .lineTo(2, UNIT_RADIUS - 4)
-        .closePath()
-        .fill()
-        .stroke()
-      c.fillStyle = "#ffffff"
-      c.beginPath().moveTo(UNIT_RADIUS - 2, 0).lineTo(4, -3).lineTo(4, 3).closePath().fill()
-    } else if (u.role === "sniper") {
-      c.strokeStyle = col
-      c.lineWidth = 3
-      c.lineCap = "round"
-      for (let i = 0; i < 4; i++) {
-        const sa = Math.PI / 4 + (Math.PI / 2) * i
-        c.beginPath().moveTo(Math.cos(sa) * 8, Math.sin(sa) * 8).lineTo(Math.cos(sa) * (UNIT_RADIUS + 1), Math.sin(sa) * (UNIT_RADIUS + 1)).stroke()
-      }
-      c.fillStyle = hullDark
-      c.lineWidth = 2.5
-      c.beginPath().arc(0, 0, UNIT_RADIUS - 2, 0, Math.PI * 2).fill().stroke()
-      const recoilOff = (u.recoil || 0) * 5
-      c.rotate(u.angle)
-      c.fillStyle = hullMid
-      c.lineWidth = 2
-      c.beginPath().roundRect(-8 - recoilOff, -6, 18, 12, 4).fill().stroke()
-      c.strokeStyle = "#e2e8f0"
-      c.lineWidth = 2.2
-      c.beginPath()
-        .moveTo(4 - recoilOff, -3.2)
-        .lineTo(UNIT_RADIUS + 10 - recoilOff, -3.2)
-        .moveTo(4 - recoilOff, 3.2)
-        .lineTo(UNIT_RADIUS + 10 - recoilOff, 3.2)
-        .stroke()
-      c.fillStyle = u.charging ? "#ffd166" : col
-      c.beginPath().arc(UNIT_RADIUS + 8 - recoilOff, 0, u.charging ? 2.8 : 2, 0, Math.PI * 2).fill()
-      // Muzzle flash right after firing
-      if ((u.recoil || 0) > 0.25) {
-        const fScale = u.recoil || 0
-        c.fillStyle = "#ffffff"
-        c.beginPath().arc(UNIT_RADIUS + 11, 0, 5.5 * fScale, 0, Math.PI * 2).fill()
+        for (let ghost = 4; ghost >= 1; ghost--) {
+          c.save()
+          c.globalAlpha = alpha * (0.13 - ghost * 0.02)
+          c.translate(-ghost * 5, 0)
+          c.fillStyle = col
+          c.beginPath().moveTo(21, 0).lineTo(3, -9).lineTo(-15, -12).lineTo(-9, 0).lineTo(-15, 12).lineTo(3, 9).closePath().fill()
+          c.restore()
+        }
+        const flame = 8 + Math.sin(animTime * 28) * 3
+        c.fillStyle = "#ffd166"
+        c.beginPath().moveTo(-13, -4).lineTo(-13 - flame, 0).lineTo(-13, 4).closePath().fill()
         c.fillStyle = col
-        c.beginPath().arc(UNIT_RADIUS + 13, 0, 9 * fScale, 0, Math.PI * 2).stroke()
+        c.beginPath().moveTo(-12, -3).lineTo(-12 - flame * 0.7, 0).lineTo(-12, 3).closePath().fill()
+      }
+      c.fillStyle = hull
+      c.beginPath().moveTo(24, 0).lineTo(8, -8).lineTo(-8, -15).lineTo(-15, -10).lineTo(-9, -3).lineTo(-16, 0).lineTo(-9, 3).lineTo(-15, 10).lineTo(-8, 15).lineTo(8, 8).closePath()
+      strokeNeon(2.2); c.fill()
+      c.fillStyle = hull2
+      c.beginPath().moveTo(13, 0).lineTo(3, -5).lineTo(-7, -11).lineTo(-3, 0).lineTo(-7, 11).lineTo(3, 5).closePath().fill()
+      c.fillStyle = "#f8fbff"
+      c.beginPath().moveTo(18, 0).lineTo(4, -3).lineTo(-2, 0).lineTo(4, 3).closePath().fill()
+      c.strokeStyle = col
+      c.lineWidth = 1
+      c.beginPath().moveTo(-6, -13).lineTo(-18, -18).lineTo(-12, -5).moveTo(-6, 13).lineTo(-18, 18).lineTo(-12, 5).stroke()
+    } else if (u.role === "sniper") {
+      c.rotate(u.angle)
+      const charge = u.charging ? (u.chargeProg ?? 0) : 0
+      const extend = 15 + charge * 9
+      c.strokeStyle = col
+      c.globalAlpha = alpha * 0.78
+      c.lineWidth = 2
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + k * Math.PI / 2
+        const sx = Math.cos(a) * 8, sy = Math.sin(a) * 8
+        c.beginPath().moveTo(sx, sy).lineTo(Math.cos(a) * extend, Math.sin(a) * extend).lineTo(Math.cos(a) * (extend + 5), Math.sin(a) * (extend + 5)).stroke()
+      }
+      c.globalAlpha = alpha
+      c.fillStyle = hull
+      c.beginPath()
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI / 8 + k * Math.PI / 4, x = Math.cos(a) * 18, y = Math.sin(a) * 18
+        k === 0 ? c.moveTo(x, y) : c.lineTo(x, y)
+      }
+      c.closePath(); strokeNeon(2.4); c.fill()
+      c.fillStyle = hull2
+      c.beginPath().roundRect(-9, -9, 18, 18, 3).fill()
+      const recoil = (u.recoil || 0) * 6
+      c.fillStyle = colDark
+      c.strokeStyle = col
+      c.lineWidth = 1.5
+      c.beginPath().roundRect(5 - recoil, -8, 31, 5, 1).fill().stroke()
+      c.beginPath().roundRect(5 - recoil, 3, 31, 5, 1).fill().stroke()
+      c.fillStyle = "#b8f7ff"
+      c.beginPath().roundRect(9 - recoil, -2, 18, 4, 1).fill()
+      c.fillStyle = "#ffffff"
+      c.beginPath().arc(18 - recoil, 0, 2.2 + charge * 1.5, 0, Math.PI * 2).fill()
+      if (u.charging) {
+        c.strokeStyle = col
+        c.globalAlpha = alpha * (0.35 + charge * 0.55)
+        c.lineWidth = 1.5
+        c.setLineDash([5, 5])
+        c.beginPath().moveTo(28, 0).lineTo(650, 0).stroke()
+        c.setLineDash([])
+      }
+    } else if (u.role === "shield") {
+      c.rotate(u.angle)
+      c.fillStyle = hull
+      c.beginPath().moveTo(18, 0).lineTo(10, -14).lineTo(-5, -18).lineTo(-17, -9).lineTo(-17, 9).lineTo(-5, 18).lineTo(10, 14).closePath()
+      strokeNeon(2.2); c.fill()
+      c.fillStyle = hull2
+      c.beginPath().moveTo(10, 0).lineTo(2, -9).lineTo(-8, -8).lineTo(-11, 0).lineTo(-8, 8).lineTo(2, 9).closePath().fill()
+      for (const side of [-1, 1]) {
+        c.fillStyle = colDark
+        c.strokeStyle = col
+        c.lineWidth = 1.5
+        c.beginPath().moveTo(-3, side * 8).lineTo(-14, side * 18).lineTo(-21, side * 15).lineTo(-13, side * 4).closePath().fill().stroke()
+        c.fillStyle = "#dffff3"
+        c.beginPath().arc(-16, side * 14, 2.5, 0, Math.PI * 2).fill()
+      }
+      c.fillStyle = "#ffffff"
+      c.beginPath().moveTo(2, -6).lineTo(8, 0).lineTo(2, 6).lineTo(-4, 0).closePath().fill()
+      if (u.deployed) {
+        c.strokeStyle = "rgba(0,245,160,0.20)"
+        c.lineWidth = 12
+        c.beginPath().moveTo(-SHIELD_HALF_LEN, 0).lineTo(SHIELD_HALF_LEN, 0).stroke()
+        c.strokeStyle = "#00f5a0"
+        c.lineWidth = 4
+        c.beginPath().moveTo(-SHIELD_HALF_LEN, 0).lineTo(SHIELD_HALF_LEN, 0).stroke()
+        c.strokeStyle = "#f8fbff"
+        c.lineWidth = 1
+        c.beginPath().moveTo(-SHIELD_HALF_LEN, 0).lineTo(SHIELD_HALF_LEN, 0).stroke()
+        const bx = -SHIELD_HALF_LEN + ((animTime * 65) % (SHIELD_HALF_LEN * 2))
+        c.fillStyle = "#ffffff"
+        c.beginPath().arc(bx, 0, 3, 0, Math.PI * 2).fill()
+        c.fillStyle = "#00f5a0"
+        c.beginPath().arc(-SHIELD_HALF_LEN, 0, 4, 0, Math.PI * 2).arc(SHIELD_HALF_LEN, 0, 4, 0, Math.PI * 2).fill()
       }
     } else {
-      c.fillStyle = hullDark
-      c.strokeStyle = col
-      c.lineWidth = 2.6
-      c.beginPath()
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 3) * i
-        const px = Math.cos(a) * (UNIT_RADIUS - 0.5)
-        const py = Math.sin(a) * (UNIT_RADIUS - 0.5)
-        if (i === 0) c.moveTo(px, py)
-        else c.lineTo(px, py)
-      }
-      c.closePath().fill().stroke()
-      c.fillStyle = hullMid
-      c.strokeStyle = "#2ee59d"
+      c.rotate(u.angle)
+      c.fillStyle = hull
+      c.strokeStyle = "#a855f7"
+      c.lineWidth = 2
+      c.beginPath().moveTo(0, -19).lineTo(17, 0).lineTo(0, 19).lineTo(-17, 0).closePath()
+      strokeNeon(2); c.fill()
+      c.fillStyle = "#d8b4fe"
+      c.beginPath().moveTo(0, -11).lineTo(10, 0).lineTo(0, 11).lineTo(-10, 0).closePath().fill()
+      c.fillStyle = "#ffffff"
+      c.beginPath().arc(0, 0, 4, 0, Math.PI * 2).fill()
+      c.save()
+      c.rotate(animTime * 0.95)
+      c.strokeStyle = "#00e5ff"
+      c.lineWidth = 2
+      c.beginPath().ellipse(0, 0, 29, 10, 0, 0, Math.PI * 2).stroke()
+      c.restore()
+      c.save()
+      c.rotate(-animTime * 1.25)
+      c.strokeStyle = "#ff4fd8"
       c.lineWidth = 1.6
-      c.beginPath()
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 3) * i
-        const px = Math.cos(a) * (UNIT_RADIUS - 6.5)
-        const py = Math.sin(a) * (UNIT_RADIUS - 6.5)
-        if (i === 0) c.moveTo(px, py)
-        else c.lineTo(px, py)
-      }
-      c.closePath().fill().stroke()
+      c.beginPath().ellipse(0, 0, 25, 8, 0, 0, Math.PI * 2).stroke()
+      c.restore()
     }
     c.restore()
 
-    // Round badge
     c.save()
     c.globalAlpha = alpha
-    c.fillStyle = "rgba(7, 11, 20, 0.85)"
-    c.beginPath().arc(u.x, u.y, 6.8, 0, Math.PI * 2).fill()
+    c.fillStyle = "rgba(7,11,20,0.9)"
+    c.beginPath().arc(u.x, u.y, 6.5, 0, Math.PI * 2).fill()
     c.fillStyle = "#ffffff"
-    c.font = "bold 9.5px sans-serif"
+    c.font = "bold 9px monospace"
     c.textAlign = "center"
     c.textBaseline = "middle"
     c.fillText(String(u.roundAdded || ""), u.x, u.y + 0.5)
-    if (isNewThisRound) {
-      c.fillStyle = "#ffd166"
-      c.font = "bold 10px sans-serif"
-      c.fillText("★ НОВЫЙ", u.x, Math.max(14, u.y - UNIT_RADIUS - 13))
-    }
     c.restore()
   }
 
@@ -523,6 +680,9 @@ export class ArenaRenderer {
     const c = this.canvas
     c.reset()
     c.drawImage(this.getBgBitmap(input.arenaId), 0, 0)
+    this.drawPortals(c, input.arenaId, input.animTime)
+    this.drawArenaOverlays(c, input.arenaId, input.animTime, input.phase === "plan" ? input.previewTick : input.playTick)
+    this.drawEchoMarkers(c, input.prevSim)
 
     if (input.phase === "plan") {
       const teamCol = input.planningTeam === "blue" ? "#00f0ff" : "#ff2e63"
@@ -602,7 +762,7 @@ export class ArenaRenderer {
             : []
 
           if (dp.role === "sniper") {
-            const trace = traceLaser(end.x, end.y, dp.angle, "draft", refUnits, input.arenaId)
+            const trace = traceLaser(end.x, end.y, dp.angle, "draft", refUnits, input.arenaId, previewSimTick)
             c.save()
             c.strokeStyle = teamCol
             c.lineWidth = 2.5
@@ -692,6 +852,14 @@ export class ArenaRenderer {
               c.restore()
             }
           }
+        } else if (dp.role === "eon") {
+          c.save()
+          c.strokeStyle = "rgba(192, 132, 252, 0.55)"
+          c.lineWidth = 1.8
+          c.setLineDash([6, 5])
+          c.beginPath().arc(end.x, end.y, 88, 0, Math.PI * 2).stroke()
+          c.setLineDash([])
+          c.restore()
         }
 
         const travel = input.previewTick * DT * dpSpeed
@@ -727,7 +895,7 @@ export class ArenaRenderer {
             moveAngle: sample.angle,
             alive: true,
             moving: !sample.finished && dp.path.length > 1,
-            deployed: dp.role === "shield" && sample.finished,
+            deployed: (dp.role === "shield" || dp.role === "eon") && sample.finished,
             charging: false,
             roundAdded: input.round,
           },
@@ -786,12 +954,16 @@ export class ArenaRenderer {
       c.fillStyle = "rgba(8, 12, 24, 0.18)"
       c.fillRect(0, 0, W, H)
       c.fillStyle = "rgba(0, 240, 255, 0.065)"
-      for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2)
-      for (let i = 0; i < 3; i++) {
+      for (let y = 0; y < H; y += 12) c.fillRect(0, y, W, 2)
+      for (let i = 0; i < 2; i++) {
         const gy = ((Math.sin(input.animTime * 27 + i * 2.1) * 0.5 + 0.5) * (H - 40)) + 20
         c.fillStyle = i % 2 === 0 ? "rgba(0, 240, 255, 0.18)" : "rgba(255, 46, 99, 0.18)"
         c.fillRect(0, gy, W, 4)
       }
+      c.fillStyle="rgba(0,240,255,0.12)"
+      c.fillRect(((Math.sin(input.animTime*19)*0.5+0.5)*W)-2,0,3,H)
+      c.fillStyle="rgba(255,46,99,0.12)"
+      c.fillRect(((Math.cos(input.animTime*17)*0.5+0.5)*W)+2,0,3,H)
       c.fillStyle = "rgba(7, 11, 20, 0.86)"
       c.strokeStyle = "rgba(0, 240, 255, 0.45)"
       c.lineWidth = 1.5
@@ -819,8 +991,10 @@ export class ArenaRenderer {
     }
 
     // Pooled sparks (capped at MAX_PARTICLES = 24)
+    let renderedSparks = 0
     for (const sp of input.sparks) {
       if (!sp.active) continue
+      if (renderedSparks++ >= 24) break
       c.save()
       c.globalAlpha = sp.life
       c.fillStyle = sp.color

@@ -1,0 +1,16 @@
+{
+  "name": "loop4_phase5_maps_eon",
+  "width": 1280,
+  "height": 800,
+  "steps": [
+    { "expect": { "screen": "start", "node": "open-select" } },
+    { "tap": "open-select", "expect": { "screen": "select", "node": "btn-arena-prism" } },
+    { "tap": "btn-arena-prism", "expect": { "node": "btn-arena-prism", "text": "ВЫБРАНО" } },
+    { "tap": "btn-arena-reactor", "expect": { "node": "btn-arena-reactor", "text": "ВЫБРАНО" } },
+    { "tap": "btn-select-play-ai", "expect": { "log": "arena=reactor" } },
+    { "tap": "role-eon" },
+    { "drag": { "x": 820, "y": 579 }, "to": { "x": 820, "y": 380 }, "ms": 220 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
+    { "frames": 260, "expect": { "log": "roundEnd round=1" } }
+  ]
+}
