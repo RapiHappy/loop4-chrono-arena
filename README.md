@@ -46,6 +46,9 @@ lecodes app open             # open it in Xcode, build & run
 - **Хроно-Сектор** — classic core-control arena.
 - **Зеркальная Цитадель** — narrow central gates and flank cover.
 - **Разлом** — paired portals teleport units and redirect sniper lasers; portal crossings are shown in the battle event feed.
+- **Призма-01** — four angled mirror segments reflect laser rays, sharing the four-bounce limit with shields.
+- **Хроно-Реактор** — center gate opens at simulation tick 90 (1.50s); side panels accelerate units by 1.6×.
+- **Эон** — deploys an 88px chrono field that slows units to 0.45× and halves sniper charge progress inside the field.
 
 ## Layout
 
