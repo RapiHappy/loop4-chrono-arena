@@ -471,9 +471,10 @@ export class ArenaRenderer {
       c.strokeStyle = col
       c.lineWidth = 3
       c.lineCap = "round"
+      const supportReach = UNIT_RADIUS + 1 + (u.charging ? (u.chargeProg ?? 0) * 8 : 0)
       for (let i = 0; i < 4; i++) {
         const sa = Math.PI / 4 + (Math.PI / 2) * i
-        c.beginPath().moveTo(Math.cos(sa) * 8, Math.sin(sa) * 8).lineTo(Math.cos(sa) * (UNIT_RADIUS + 1), Math.sin(sa) * (UNIT_RADIUS + 1)).stroke()
+        c.beginPath().moveTo(Math.cos(sa) * 8, Math.sin(sa) * 8).lineTo(Math.cos(sa) * supportReach, Math.sin(sa) * supportReach).stroke()
       }
       c.fillStyle = hullDark
       c.lineWidth = 2.5
@@ -527,12 +528,14 @@ export class ArenaRenderer {
       }
       c.closePath().fill().stroke()
     } else {
-      c.rotate(animTime*0.45)
       c.strokeStyle="#c084fc"; c.lineWidth=2.5; c.fillStyle=hullDark
       c.beginPath().arc(0,0,UNIT_RADIUS-2,0,Math.PI*2).fill().stroke()
-      c.strokeStyle="#e9d5ff"; c.lineWidth=2
-      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,0,0,Math.PI*2).stroke()
-      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,Math.PI/2,0,Math.PI*2).stroke()
+      c.save(); c.rotate(animTime*0.72); c.strokeStyle="#e9d5ff"; c.lineWidth=2
+      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,0,0,Math.PI*2).stroke(); c.restore()
+      c.save(); c.rotate(-animTime*0.94); c.strokeStyle="#c084fc"; c.lineWidth=2
+      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,Math.PI/2,0,Math.PI*2).stroke(); c.restore()
+      c.strokeStyle="#f5d0fe"; c.lineWidth=1.5
+      c.beginPath().moveTo(-7,-8).lineTo(0,0).lineTo(7,-8).moveTo(-7,8).lineTo(0,0).lineTo(7,8).stroke()
       c.fillStyle="#c084fc"; c.beginPath().arc(0,0,6,0,Math.PI*2).fill()
     }
     c.restore()
