@@ -398,7 +398,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
       this.phaseBadge.value = "ПРОЛОГ"
       this.statusText.value = "Спаси клона: красный Снайпер готовит выстрел"
       this.bluePlans = [{ role: "runner", path: [{ x: 300, y: 530 }, { x: 300, y: 300 }], angle: -Math.PI / 2 }]
-      this.redPlans = [{ role: "sniper", path: [{ x: 300, y: 50 }, { x: 300, y: 150 }], angle: Math.PI / 2 }]
+      this.redPlans = [{ role: "sniper", path: [{ x: 300, y: 50 }, { x: 300, y: 225 }], angle: Math.PI / 2 }]
       this.startPlayback()
       return
     }
@@ -561,9 +561,11 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.eventHighlightTimer = 0.5
         this.eventHighlight.value = true
       } else if (ev.type === "kill") {
+        playSfx("hit", 0.72)
         this.hitStopFrames = 3
         this.spawnSparks(ev.x, ev.y, ev.color, 8)
       } else if (ev.type === "ram") {
+        playSfx("hit", 0.58)
         this.hitStopFrames = 3
         this.spawnSparks(ev.x, ev.y, "#ffd166", 7)
       } else if (ev.type === "pickup" || ev.type === "deliver") {
@@ -572,6 +574,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.eventHighlightTimer = 0.45
         this.eventHighlight.value = true
       } else if (ev.type === "paradox") {
+        playSfx("paradox", 0.68)
         this.bulletTimeTicks = 21
         this.bulletTimeAccumulator = 0
         this.spawnRing(ev.x, ev.y, "#a855f7", 72)
