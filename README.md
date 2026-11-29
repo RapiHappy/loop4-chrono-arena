@@ -41,6 +41,12 @@ lecodes app sync             # embed the compiled bundle + plugins into it
 lecodes app open             # open it in Xcode, build & run
 ```
 
+## Prologue and controls
+
+- **Спаси клона** is a short scripted opening: the Runner reaches a core and is hit by a Sniper; continue into the normal match and use the Shield to rewrite the outcome.
+- Desktop keys: `1` Runner, `2` Sniper, `3` Shield, `4` Eon; `Space` launch, `R` clear route, `Q/E` or mouse wheel rotate Sniper/Shield.
+- Browser hosts synthesize short effects with Web Audio after the first user gesture; supported LeCodes hosts use the built-in `Sound` / `audio` fallback.
+
 ## Arenas
 
 - **Хроно-Сектор** — classic core-control arena.
