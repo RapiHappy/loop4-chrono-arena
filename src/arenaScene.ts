@@ -947,7 +947,7 @@ export function createArenaScene(onBackToMenu: () => void): {
             paddingHorizontal: 8,
           }),
         UIRow(
-          UIButton(UIText("Пропустить").style({ color: "#b7ffdf", fontSize: 10, fontWeight: "bold" }))
+          UIButton(UIText(() => (sys.mode === "prologue" ? "Пропустить пролог" : "Пропустить")).style({ color: "#b7ffdf", fontSize: 10, fontWeight: "bold" }))
             .named("btn-skip-tut")
             .style({
               display: () => (sys.isTutorial.value || sys.mode === "prologue" ? "flex" : "none"),
@@ -1122,7 +1122,7 @@ export function createArenaScene(onBackToMenu: () => void): {
             paddingHorizontal: 8,
           })
           .onClick(() => sys.stepPreviewTime(30)),
-        UIText(() => `${(sys.previewTick.value / TPS).toFixed(1)}с`)
+        UIText(() => `⏱ ${(sys.previewTick.value / TPS).toFixed(1)}с`)
           .named("time-val")
           .style({ color: "#00f0ff", fontSize: 12, fontWeight: "bold", marginLeft: 8, width: 34, textAlign: "right" }),
       ).style({ width: "100%", alignItems: "center" }),
