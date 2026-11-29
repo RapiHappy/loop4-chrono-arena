@@ -1,0 +1,16 @@
+{
+  "name": "loop4_mobile_pvp",
+  "width": 390,
+  "height": 844,
+  "steps": [
+    { "expect": { "screen": "start", "text": "LOOP 4" } },
+    { "tap": "play-pvp", "expect": { "node": "round-pill", "text": "РАУНД 1 / 4" } },
+    { "drag": { "x": 195, "y": 535 }, "to": { "x": 195, "y": 383 }, "ms": 250 },
+    { "tap": "btn-launch", "expect": { "node": "curtain-modal", "text": "Ход Красных" } },
+    { "tap": "btn-curtain-ready", "expect": { "text": "Ход Красных:" } },
+    { "drag": { "x": 195, "y": 230 }, "to": { "x": 195, "y": 383 }, "ms": 250 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
+    { "frames": 265, "expect": { "log": "roundEnd round=1" } },
+    { "frames": 50, "expect": { "node": "round-pill", "text": "РАУНД 2 / 4" } }
+  ]
+}

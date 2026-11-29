@@ -1,0 +1,48 @@
+{
+  "name": "loop4_pc_full_cycle",
+  "width": 1280,
+  "height": 800,
+  "steps": [
+    { "expect": { "screen": "start", "text": "LOOP 4" } },
+    { "tap": "open-rules", "expect": { "node": "rules-modal", "text": "Как играть" } },
+    { "tap": "btn-close-rules", "expect": { "notNode": "rules-modal" } },
+    { "tap": "play-ai", "expect": { "node": "round-pill", "text": "РАУНД 1 / 4" } },
+    {
+      "drag": { "x": 640, "y": 579 },
+      "to": { "x": 640, "y": 361 },
+      "ms": 250,
+      "expect": { "log": "" }
+    },
+    {
+      "drag": { "x": 640, "y": 575 },
+      "to": { "x": 640, "y": 361 },
+      "ms": 250
+    },
+    { "tap": "btn-clear", "expect": { "text": "0.0с" } },
+    { "drag": { "x": 640, "y": 575 }, "to": { "x": 640, "y": 361 }, "ms": 250 },
+    { "tap": "scrub-fwd", "expect": { "notText": "0.0с" } },
+    { "tap": "scrub-back" },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
+    { "frames": 245, "expect": { "log": "roundEnd round=1" } },
+    { "frames": 45, "expect": { "node": "round-pill", "text": "РАУНД 2 / 4" } },
+    { "tap": "role-sniper" },
+    { "drag": { "x": 550, "y": 575 }, "to": { "x": 550, "y": 465 }, "ms": 200 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=2" } },
+    { "frames": 260, "expect": { "log": "roundEnd round=2" } },
+    { "frames": 45, "expect": { "node": "round-pill", "text": "РАУНД 3 / 4" } },
+    { "tap": "role-shield" },
+    { "drag": { "x": 640, "y": 575 }, "to": { "x": 640, "y": 430 }, "ms": 200 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=3" } },
+    { "frames": 260, "expect": { "log": "roundEnd round=3" } },
+    { "frames": 45, "expect": { "node": "round-pill", "text": "РАУНД 4 / 4" } },
+    { "tap": "role-runner" },
+    { "drag": { "x": 760, "y": 575 }, "to": { "x": 760, "y": 361 }, "ms": 200 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=4" } },
+    { "frames": 260, "expect": { "log": "matchEnd" } },
+    { "expect": { "node": "final-modal" } },
+    { "tap": "btn-replay-final", "expect": { "log": "replay=true" } },
+    { "frames": 260, "expect": { "node": "final-modal" } },
+    { "tap": "btn-rematch", "expect": { "node": "round-pill", "text": "РАУНД 1 / 4" } },
+    { "tap": "btn-menu", "expect": { "screen": "start" } }
+  ]
+}

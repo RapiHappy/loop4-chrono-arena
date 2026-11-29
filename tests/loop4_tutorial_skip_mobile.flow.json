@@ -1,0 +1,14 @@
+{
+  "name": "loop4_tutorial_skip_mobile",
+  "width": 390,
+  "height": 844,
+  "steps": [
+    { "expect": { "screen": "start" } },
+    { "tap": "play-tutorial", "expect": { "node": "round-pill", "text": "ОБУЧЕНИЕ 1 / 3" } },
+    { "tap": "btn-skip-tut", "expect": { "node": "round-pill", "text": "РАУНД 1 / 4" } },
+    { "drag": { "x": 195, "y": 535 }, "to": { "x": 195, "y": 383 }, "ms": 250 },
+    { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
+    { "frames": 265, "expect": { "log": "roundEnd round=1" } },
+    { "frames": 50, "expect": { "node": "round-pill", "text": "РАУНД 2 / 4" } }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "loop4-lecodes",
+  "version": "1.0.0",
+  "desktop": {
+    "window": {
+      "width": 1280,
+      "height": 800,
+      "minWidth": 360,
+      "minHeight": 600,
+      "title": "LOOP 4: Хроно-Арена"
+    }
+  },
+  "web": {
+    "title": "LOOP 4: Хроно-Арена",
+    "themeColor": "#070b14",
+    "lang": "ru"
+  }
+}
