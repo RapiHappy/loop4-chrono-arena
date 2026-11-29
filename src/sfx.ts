@@ -2,9 +2,9 @@ export type SfxId = "laser" | "pickup" | "ricochet" | "rewind" | "select" | "hit
 const clips: Partial<Record<SfxId, Sound>> = {}
 let unlocked = false
 let loadingStarted = false
-let webAudio: AudioContext | null = null
+let webAudio: any = null
 export const sfxEnabled = signal(true)
-const synth: Record<SfxId, { start: number; end: number; duration: number; wave: OscillatorType }> = {
+const synth: Record<SfxId, { start: number; end: number; duration: number; wave: string }> = {
   laser: { start: 760, end: 180, duration: 0.18, wave: "sawtooth" },
   pickup: { start: 520, end: 980, duration: 0.13, wave: "sine" },
   ricochet: { start: 480, end: 1450, duration: 0.11, wave: "triangle" },
@@ -17,8 +17,9 @@ const synth: Record<SfxId, { start: number; end: number; duration: number; wave:
 export function unlockSfx(): void {
   if (unlocked) return
   unlocked = true
-  if (typeof AudioContext !== "undefined") {
-    try { webAudio = new AudioContext(); void webAudio.resume() } catch { webAudio = null }
+  const AudioContextCtor = (globalThis as any).AudioContext
+  if (typeof AudioContextCtor === "function") {
+    try { webAudio = new AudioContextCtor(); void webAudio.resume() } catch { webAudio = null }
   }
   if (loadingStarted) return
   loadingStarted = true
