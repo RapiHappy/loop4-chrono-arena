@@ -1,8 +1,8 @@
 export type Team = "blue" | "red"
-export type Role = "runner" | "sniper" | "shield"
+export type Role = "runner" | "sniper" | "shield" | "eon"
 export type GameMode = "ai" | "pvp" | "tutorial"
 export type GamePhase = "plan" | "play" | "rewind" | "final"
-export type ArenaId = "standard" | "citadel" | "rift"
+export type ArenaId = "standard" | "citadel" | "rift" | "prism" | "reactor"
 
 export interface ArenaConfig {
   id: ArenaId
@@ -12,6 +12,9 @@ export interface ArenaConfig {
   obstacles: Rect[]
   cores: ReadonlyArray<{ id: number; x: number; y: number }>
   portals?: { a: Point & { radius: number }; b: Point & { radius: number } }
+  mirrors?: Array<[Point, Point]>
+  reactorDoor?: Rect
+  speedPanels?: Rect[]
 }
 
 export interface SimOptions {
@@ -177,12 +180,14 @@ export const SPEEDS: Record<Role, number> = {
   runner: 188,
   sniper: 126,
   shield: 126,
+  eon: 112,
 }
 
 export const MAX_PATH_LEN: Record<Role, number> = {
   runner: SPEEDS.runner * 3.85,
   sniper: SPEEDS.sniper * 2.75,
   shield: SPEEDS.shield * 2.95,
+  eon: SPEEDS.eon * 2.7,
 }
 
 export const OVERCLOCK_RUNNER_MULT = 1.15
@@ -242,5 +247,27 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
       a: { x: 75, y: 220, radius: 24 },
       b: { x: 525, y: 380, radius: 24 },
     },
+  },
+  prism: {
+    id: "prism", name: "Призма-01", subtitle: "4 зеркальные грани • лазеры до 4 рикошетов", accent: "#67e8f9",
+    obstacles: [{ x: 255, y: 255, w: 90, h: 90 }],
+    cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
+    mirrors: [
+      [{ x: 155, y: 160 }, { x: 235, y: 220 }],
+      [{ x: 365, y: 220 }, { x: 445, y: 160 }],
+      [{ x: 155, y: 440 }, { x: 235, y: 380 }],
+      [{ x: 365, y: 380 }, { x: 445, y: 440 }],
+    ],
+  },
+  reactor: {
+    id: "reactor", name: "Хроно-Реактор", subtitle: "Дверь открывается на 1.50с • панели 1.6×", accent: "#fb923c",
+    obstacles: [
+      { x: 250, y: 266, w: 100, h: 18 }, { x: 250, y: 316, w: 100, h: 18 },
+      { x: 250, y: 284, w: 18, h: 32 }, { x: 332, y: 284, w: 18, h: 32 },
+      { x: 280, y: 282, w: 40, h: 36 },
+    ],
+    cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
+    reactorDoor: { x: 280, y: 282, w: 40, h: 36 },
+    speedPanels: [{ x: 100, y: 250, w: 62, h: 100 }, { x: 438, y: 250, w: 62, h: 100 }],
   },
 }
