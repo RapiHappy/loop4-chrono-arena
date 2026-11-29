@@ -530,8 +530,6 @@ export function runSimulation(
   }
 
   for (let tick = 0; tick <= TOTAL_TICKS; tick++) {
-    const t = tick * DT
-
     // 1. Move units along planned paths
     for (const u of units) {
       if (!u.alive) continue
