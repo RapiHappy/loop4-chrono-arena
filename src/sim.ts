@@ -539,7 +539,11 @@ export function runSimulation(
       const inSpeedPanel = (arena.speedPanels ?? []).some((panel) => pointInRect(u.x, u.y, panel))
       const movementScale = (inChrono ? 0.45 : 1) * (inSpeedPanel ? 1.6 : 1)
       u.pathDistance += speed * DT * movementScale
-      const sample = samplePath(u.path, u.pathDistance)
+      let sample = samplePath(u.path, u.pathDistance)
+      if (arena.reactorDoor && tick < Math.round(1.5 * TPS) && pointInRect(sample.x, sample.y, arena.reactorDoor, UNIT_RADIUS)) {
+        u.pathDistance -= speed * DT * movementScale
+        sample = samplePath(u.path, u.pathDistance)
+      }
       let px = sample.x + u.portalOffsetX
       let py = sample.y + u.portalOffsetY
       const portals = arena.portals
