@@ -128,7 +128,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   private lastCamH = 0
   private lastCamDiff = false
 
-  private keyboardListener = (e: { code: string; repeat: boolean }) => {
+  private keyboardListener = (e: any) => {
     if (e.repeat || this.phase.peek() !== "plan" || this.finalVisible.peek()) return
     const roles: Record<string, Role> = { Digit1: "runner", Digit2: "sniper", Digit3: "shield", Digit4: "eon" }
     const role = roles[e.code]
