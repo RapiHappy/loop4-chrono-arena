@@ -1,6 +1,6 @@
 export type Team = "blue" | "red"
 export type Role = "runner" | "sniper" | "shield" | "eon"
-export type GameMode = "ai" | "pvp" | "tutorial"
+export type GameMode = "ai" | "pvp" | "tutorial" | "prologue"
 export type GamePhase = "plan" | "play" | "rewind" | "final"
 export type ArenaId = "standard" | "citadel" | "rift" | "prism" | "reactor"
 
