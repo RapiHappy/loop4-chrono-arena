@@ -41,6 +41,12 @@ lecodes app sync             # embed the compiled bundle + plugins into it
 lecodes app open             # open it in Xcode, build & run
 ```
 
+## Arenas
+
+- **Хроно-Сектор** — classic core-control arena.
+- **Зеркальная Цитадель** — narrow central gates and flank cover.
+- **Разлом** — paired portals teleport units and redirect sniper lasers; portal crossings are shown in the battle event feed.
+
 ## Layout
 
 - `main.ts` — the app's entry point. Add more .ts files freely and import them from

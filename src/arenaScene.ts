@@ -543,6 +543,12 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.spawnSparks(ev.x, ev.y, "#a855f7", 6)
         this.eventHighlightTimer = 0.7
         this.eventHighlight.value = true
+      } else if (ev.type === "portal") {
+        this.spawnRing(ev.x, ev.y, "#a855f7", 48)
+        this.spawnSparks(ev.x, ev.y, "#c084fc", 8)
+        this.eventHighlightTimer = 0.55
+        this.eventHighlight.value = true
+        console.log("[LOOP4] portal event")
       }
       if (ev.text) {
         this.addPopup(ev.text, ev.x, ev.y - 14, ev.color)

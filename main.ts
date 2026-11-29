@@ -265,6 +265,7 @@ const selectScreen = UIScreen(
     }),
     makeArenaOption("standard", "#00f0ff"),
     makeArenaOption("citadel", "#a855f7"),
+    makeArenaOption("rift", "#c084fc"),
     UIText("ОТКРЫВАЕМАЯ СПОСОБНОСТЬ (БОЙ С ИИ)").style({
       color: "#ffd166",
       fontSize: 11,

@@ -243,8 +243,9 @@ export function traceLaser(
   shooterId: string,
   activeUnits: TraceLaserUnit[],
   arenaId: ArenaId = "standard",
-): { segments: LaserSegment[]; hits: TraceLaserHit[]; bounces: number } {
+): { segments: LaserSegment[]; hits: TraceLaserHit[]; bounces: number; portalCount: number; portalPoints: Point[] } {
   const wallSegs = getWallSegments(arenaId)
+  const portals = getArena(arenaId).portals
   let px = ox
   let py = oy
   let dx = Math.cos(angle)
@@ -252,12 +253,16 @@ export function traceLaser(
   const segments: LaserSegment[] = []
   const hits: TraceLaserHit[] = []
   let bounces = 0
+  let portalCount = 0
+  const portalPoints: Point[] = []
 
-  for (let step = 0; step <= MAX_BOUNCES; step++) {
+  for (let step = 0; step <= MAX_BOUNCES + 2; step++) {
     let bestWallT = Infinity
     let bestWallHit: { t: number; x: number; y: number } | null = null
     let bestShieldT = Infinity
     let bestShield: { hit: { t: number; x: number; y: number }; unit: TraceLaserUnit } | null = null
+    let bestPortalT = Infinity
+    let bestPortal: { hit: { t: number; x: number; y: number }; exit: Point & { radius: number } } | null = null
 
     for (const s of wallSegs) {
       const h = raySegmentHit(px, py, dx, dy, s[0], s[1], s[2], s[3])
@@ -278,11 +283,23 @@ export function traceLaser(
       }
     }
 
-    const stopT = Math.min(bestWallT, bestShieldT)
+    if (portals) {
+      for (const [entry, exit] of [[portals.a, portals.b], [portals.b, portals.a]] as const) {
+        const h = rayCircleHit(px, py, dx, dy, entry.x, entry.y, entry.radius)
+        if (h && h.t < bestPortalT) {
+          bestPortalT = h.t
+          bestPortal = { hit: h, exit }
+        }
+      }
+    }
+
+    const stopT = Math.min(bestWallT, bestShieldT, bestPortalT)
     const endPt =
-      bestShield && bestShieldT < bestWallT
+      bestShield && bestShieldT <= bestWallT && bestShieldT <= bestPortalT
         ? bestShield.hit
-        : bestWallHit ?? { x: px + dx * 900, y: py + dy * 900 }
+        : bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT
+          ? bestPortal.hit
+          : bestWallHit ?? { x: px + dx * 900, y: py + dy * 900 }
 
     for (const u of activeUnits) {
       if (!u.alive) continue
@@ -290,13 +307,21 @@ export function traceLaser(
       if (bestShield && bestShieldT < bestWallT && u.id === bestShield.unit.id) continue
       const uh = rayCircleHit(px, py, dx, dy, u.x, u.y, UNIT_RADIUS + 2)
       if (uh && uh.t < stopT) {
-        hits.push({ unitId: u.id, team: u.team, x: uh.x, y: uh.y, bounced: step > 0, bounceCount: step })
+        hits.push({ unitId: u.id, team: u.team, x: uh.x, y: uh.y, bounced: bounces > 0, bounceCount: bounces })
       }
     }
 
-    segments.push({ x1: px, y1: py, x2: endPt.x, y2: endPt.y, bounce: step })
+    segments.push({ x1: px, y1: py, x2: endPt.x, y2: endPt.y, bounce: bounces })
 
-    if (bestShield && bestShieldT < bestWallT && step < MAX_BOUNCES) {
+    if (bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT && portalCount < 2) {
+      portalCount++
+      portalPoints.push(bestPortal.hit)
+      px = bestPortal.exit.x + dx * (bestPortal.exit.radius + 3)
+      py = bestPortal.exit.y + dy * (bestPortal.exit.radius + 3)
+      continue
+    }
+
+    if (bestShield && bestShieldT < bestWallT && bestShieldT < bestPortalT && bounces < MAX_BOUNCES) {
       bounces++
       const sx = Math.cos(bestShield.unit.angle)
       const sy = Math.sin(bestShield.unit.angle)
@@ -314,12 +339,13 @@ export function traceLaser(
       dy /= len
       px = endPt.x + dx * 2
       py = endPt.y + dy * 2
+      bounces++
     } else {
       break
     }
   }
 
-  return { segments, hits, bounces }
+  return { segments, hits, bounces, portalCount, portalPoints }
 }
 
 interface InternalUnit extends SimUnitSnapshot {
@@ -327,6 +353,9 @@ interface InternalUnit extends SimUnitSnapshot {
   finishedMove: boolean
   arrivedTick: number
   carryingCoreId: number
+  portalOffsetX: number
+  portalOffsetY: number
+  portalExitId: "a" | "b" | null
 }
 
 function getCoreOwner(core: SimCoreSnapshot, unitList: SimUnitSnapshot[]): CoreOwner {
@@ -438,6 +467,9 @@ export function runSimulation(
     carrying: false,
     recoil: 0,
     carryingCoreId: -1,
+    portalOffsetX: 0,
+    portalOffsetY: 0,
+    portalExitId: null,
   }))
 
   const cores: SimCoreSnapshot[] = arena.cores.map((c) => ({
@@ -473,8 +505,32 @@ export function runSimulation(
       if (!u.alive) continue
       const speed = getUnitSpeed(u.role, u.team, blueOverclock)
       const sample = samplePath(u.path, t * speed)
-      u.x = sample.x
-      u.y = sample.y
+      let px = sample.x + u.portalOffsetX
+      let py = sample.y + u.portalOffsetY
+      const portals = arena.portals
+      if (portals && u.portalExitId) {
+        const exit = u.portalExitId === "a" ? portals.a : portals.b
+        if (dist(px, py, exit.x, exit.y) > exit.radius + 10) u.portalExitId = null
+      }
+      if (portals && !u.portalExitId) {
+        if (dist(px, py, portals.a.x, portals.a.y) <= portals.a.radius) {
+          u.portalOffsetX += portals.b.x - portals.a.x
+          u.portalOffsetY += portals.b.y - portals.a.y
+          px += portals.b.x - portals.a.x
+          py += portals.b.y - portals.a.y
+          u.portalExitId = "b"
+          addEvent(tick, "portal", "🌀 ТЕЛЕПОРТАЦИЯ!", portals.a.x, portals.a.y, "#a855f7")
+        } else if (dist(px, py, portals.b.x, portals.b.y) <= portals.b.radius) {
+          u.portalOffsetX += portals.a.x - portals.b.x
+          u.portalOffsetY += portals.a.y - portals.b.y
+          px += portals.a.x - portals.b.x
+          py += portals.a.y - portals.b.y
+          u.portalExitId = "a"
+          addEvent(tick, "portal", "🌀 ТЕЛЕПОРТАЦИЯ!", portals.b.x, portals.b.y, "#a855f7")
+        }
+      }
+      u.x = clamp(px, UNIT_RADIUS, W - UNIT_RADIUS)
+      u.y = clamp(py, UNIT_RADIUS, H - UNIT_RADIUS)
       u.moving = !sample.finished
       if (!sample.finished) u.moveAngle = sample.angle
       if (sample.finished && !u.finishedMove) {
@@ -556,6 +612,10 @@ export function runSimulation(
       if (trace.bounces > 0) {
         const bouncePt = trace.segments[0]
         addEvent(tick, "ricochet", `✦ РИКОШЕТ ×${trace.bounces}!`, bouncePt.x2, bouncePt.y2, "#2ee59d", trace.bounces)
+      }
+      if (trace.portalCount > 0) {
+        const portalPt = trace.portalPoints[0]
+        addEvent(tick, "portal", `🌀 ЛАЗЕР ЧЕРЕЗ ПОРТАЛ ×${trace.portalCount}!`, portalPt.x, portalPt.y, "#a855f7")
       }
       for (const h of trace.hits) {
         victimsThisTick.push({ ...h, shooterTeam: s.team })

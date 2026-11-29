@@ -2,7 +2,7 @@ export type Team = "blue" | "red"
 export type Role = "runner" | "sniper" | "shield"
 export type GameMode = "ai" | "pvp" | "tutorial"
 export type GamePhase = "plan" | "play" | "rewind" | "final"
-export type ArenaId = "standard" | "citadel"
+export type ArenaId = "standard" | "citadel" | "rift"
 
 export interface ArenaConfig {
   id: ArenaId
@@ -11,6 +11,7 @@ export interface ArenaConfig {
   accent: string
   obstacles: Rect[]
   cores: ReadonlyArray<{ id: number; x: number; y: number }>
+  portals?: { a: Point & { radius: number }; b: Point & { radius: number } }
 }
 
 export interface SimOptions {
@@ -86,7 +87,7 @@ export interface SimFrame {
   lasers: SimLaserSnapshot[]
 }
 
-export type SimEventType = "charge" | "laser" | "ricochet" | "kill" | "ram" | "pickup" | "deliver" | "paradox"
+export type SimEventType = "charge" | "laser" | "ricochet" | "kill" | "ram" | "pickup" | "deliver" | "paradox" | "portal"
 
 export interface SimEvent {
   tick: number
@@ -222,5 +223,24 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
       { id: 1, x: 300, y: 300 },
       { id: 2, x: 485, y: 300 },
     ],
+  },
+  rift: {
+    id: "rift",
+    name: "Разлом",
+    subtitle: "Связанные порталы • меняй линию атаки",
+    accent: "#a855f7",
+    obstacles: [
+      { x: 238, y: 176, w: 34, h: 100 },
+      { x: 328, y: 324, w: 34, h: 100 },
+    ],
+    cores: [
+      { id: 0, x: 160, y: 260 },
+      { id: 1, x: 440, y: 340 },
+      { id: 2, x: 300, y: 300 },
+    ],
+    portals: {
+      a: { x: 75, y: 220, radius: 24 },
+      b: { x: 525, y: 380, radius: 24 },
+    },
   },
 }

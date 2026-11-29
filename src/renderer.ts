@@ -111,15 +111,16 @@ export class ArenaRenderer {
   private buildArenaBitmap(arenaId: ArenaId): Bitmap {
     const arena = getArena(arenaId)
     const isCitadel = arenaId === "citadel"
+    const isRift = arenaId === "rift"
     const c = new Canvas(W, H, { pixelRatio: 2 })
     const bgGrad = c.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.72)
-    bgGrad.addColorStop(0, isCitadel ? "#17112b" : "#0e172c")
-    bgGrad.addColorStop(1, isCitadel ? "#080612" : "#060a14")
+    bgGrad.addColorStop(0, isRift ? "#211034" : isCitadel ? "#17112b" : "#0e172c")
+    bgGrad.addColorStop(1, isRift ? "#080511" : isCitadel ? "#080612" : "#060a14")
     c.fillStyle = bgGrad
     c.fillRect(0, 0, W, H)
 
     // Tactical grid
-    c.strokeStyle = isCitadel ? "rgba(168, 85, 247, 0.065)" : "rgba(0, 240, 255, 0.045)"
+    c.strokeStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.075)" : "rgba(0, 240, 255, 0.045)"
     c.lineWidth = 1
     for (let g = 50; g < W; g += 50) {
       c.beginPath().moveTo(g, 0).lineTo(g, H).stroke()
@@ -167,25 +168,57 @@ export class ArenaRenderer {
       c.beginPath().roundRect(r.x + 3, r.y + 5, r.w, r.h, 6).fill()
 
       const obGrad = c.createLinearGradient(r.x, r.y, r.x, r.y + r.h)
-      obGrad.addColorStop(0, isCitadel ? "#322354" : "#223359")
-      obGrad.addColorStop(1, isCitadel ? "#17102a" : "#121b33")
+      obGrad.addColorStop(0, isRift || isCitadel ? "#322354" : "#223359")
+      obGrad.addColorStop(1, isRift || isCitadel ? "#17102a" : "#121b33")
       c.fillStyle = obGrad
-      c.strokeStyle = isCitadel ? "rgba(192, 132, 252, 0.60)" : "rgba(130, 185, 255, 0.55)"
+      c.strokeStyle = isRift || isCitadel ? "rgba(192, 132, 252, 0.60)" : "rgba(130, 185, 255, 0.55)"
       c.lineWidth = 2
       c.beginPath().roundRect(r.x, r.y, r.w, r.h, 6).fill().stroke()
 
-      c.fillStyle = isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
+      c.fillStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
       c.fillRect(r.x + 10, r.y + r.h / 2 - 2, r.w - 20, 4)
     }
 
     // Arena frame border
-    c.strokeStyle = isCitadel ? "rgba(168, 85, 247, 0.38)" : "rgba(0, 240, 255, 0.32)"
+    c.strokeStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.38)" : "rgba(0, 240, 255, 0.32)"
     c.lineWidth = 3
     c.strokeRect(1.5, 1.5, W - 3, H - 3)
 
     const bmp = c.toBitmap()
     c.destroy()
     return bmp
+  }
+
+  private drawPortals(c: Canvas, arenaId: ArenaId, time: number): void {
+    const portals = getArena(arenaId).portals
+    if (!portals) return
+    c.save()
+    c.strokeStyle = "rgba(168, 85, 247, 0.28)"
+    c.lineWidth = 2
+    c.setLineDash([7, 9])
+    c.beginPath().moveTo(portals.a.x, portals.a.y).lineTo(portals.b.x, portals.b.y).stroke()
+    c.setLineDash([])
+    for (const [p, color, phase] of [[portals.a, "#00f0ff", 0], [portals.b, "#ff5bd6", 1.7]] as const) {
+      c.save()
+      c.translate(p.x, p.y)
+      const pulse = 0.72 + Math.sin(time * 3.4 + phase) * 0.16
+      c.globalAlpha = pulse
+      c.strokeStyle = color
+      c.lineWidth = 3
+      c.beginPath().arc(0, 0, p.radius + 4, 0, Math.PI * 2).stroke()
+      for (let ring = 0; ring < 3; ring++) {
+        c.save()
+        c.rotate(time * (ring % 2 === 0 ? 0.9 : -1.15) + phase + ring * 2.1)
+        c.strokeStyle = ring === 1 ? "#c084fc" : color
+        c.lineWidth = ring === 1 ? 2 : 1.5
+        c.beginPath().arc(0, 0, p.radius - 3 - ring * 4, -0.75, 1.65).stroke()
+        c.restore()
+      }
+      c.fillStyle = "#f5d0fe"
+      c.beginPath().arc(0, 0, 5 + Math.sin(time * 5 + phase) * 1.5, 0, Math.PI * 2).fill()
+      c.restore()
+    }
+    c.restore()
   }
 
   private drawCore(c: Canvas, core: SimCoreSnapshot, pulse: number): void {
@@ -523,6 +556,7 @@ export class ArenaRenderer {
     const c = this.canvas
     c.reset()
     c.drawImage(this.getBgBitmap(input.arenaId), 0, 0)
+    this.drawPortals(c, input.arenaId, input.animTime)
 
     if (input.phase === "plan") {
       const teamCol = input.planningTeam === "blue" ? "#00f0ff" : "#ff2e63"
