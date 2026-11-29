@@ -250,7 +250,7 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
   },
   prism: {
     id: "prism", name: "Призма-01", subtitle: "4 зеркальные грани • лазеры до 4 рикошетов", accent: "#67e8f9",
-    obstacles: [{ x: 255, y: 255, w: 90, h: 90 }],
+    obstacles: [{ x: 265, y: 210, w: 70, h: 18 }, { x: 265, y: 372, w: 70, h: 18 }],
     cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
     mirrors: [
       [{ x: 155, y: 160 }, { x: 235, y: 220 }],
