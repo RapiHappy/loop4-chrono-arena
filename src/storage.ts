@@ -26,7 +26,7 @@ export function loadProgress(): SaveData {
       return saveState.value
     }
     const parsed = JSON.parse(raw) as Partial<SaveData>
-    const arena: ArenaId = parsed.selectedArena === "citadel" || parsed.selectedArena === "rift" ? parsed.selectedArena : "standard"
+    const arena: ArenaId = parsed.selectedArena === "citadel" || parsed.selectedArena === "rift" || parsed.selectedArena === "prism" || parsed.selectedArena === "reactor" ? parsed.selectedArena : "standard"
     const unlocked = !!parsed.unlockedOverclock || (typeof parsed.wins === "number" && parsed.wins >= 1)
     saveState.value = {
       wins: typeof parsed.wins === "number" && parsed.wins >= 0 ? Math.floor(parsed.wins) : 0,
