@@ -85,6 +85,10 @@ const startScreen = UIScreen(
       textAlign: "center",
       marginBottom: 18,
     }),
+    UIButton(UIText("🎬 СПАСИ КЛОНА • ПРОЛОГ").style({ color: "#e9d5ff", fontSize: 14, fontWeight: "bold" }))
+      .named("play-prologue")
+      .style({ width: "100%", backgroundColor: "rgba(168,85,247,0.18)", borderWidth: 1, borderColor: "rgba(168,85,247,0.55)", borderRadius: 14, paddingVertical: 12, marginBottom: 10, alignItems: "center", justifyContent: "center" })
+      .onClick(() => launchMatch("prologue")),
     UIButton(UIText("⚡ БЫСТРЫЙ БОЙ").style({ color: "#03111c", fontSize: 15, fontWeight: "bold" }))
       .named("play-ai")
       .style({
