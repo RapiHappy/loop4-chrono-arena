@@ -914,6 +914,10 @@ export class ArenaRenderer {
         c.fillStyle = i % 2 === 0 ? "rgba(0, 240, 255, 0.18)" : "rgba(255, 46, 99, 0.18)"
         c.fillRect(0, gy, W, 4)
       }
+      c.fillStyle="rgba(0,240,255,0.12)"
+      c.fillRect(((Math.sin(input.animTime*19)*0.5+0.5)*W)-2,0,3,H)
+      c.fillStyle="rgba(255,46,99,0.12)"
+      c.fillRect(((Math.cos(input.animTime*17)*0.5+0.5)*W)+2,0,3,H)
       c.fillStyle = "rgba(7, 11, 20, 0.86)"
       c.strokeStyle = "rgba(0, 240, 255, 0.45)"
       c.lineWidth = 1.5
