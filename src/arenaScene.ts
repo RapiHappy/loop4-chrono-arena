@@ -88,6 +88,8 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   private isRotatingHandle = false
   private playTick = 0
   private hitStopFrames = 0
+  private bulletTimeTicks = 0
+  private bulletTimeAccumulator = 0
   private rewindProg = 0
   private triggeredEventIdx = 0
   private matchParadoxes = 0
@@ -363,6 +365,8 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     this.isRotatingHandle = false
     this.isReplayingFinal = false
     this.matchParadoxes = 0
+    this.bulletTimeTicks = 0
+    this.bulletTimeAccumulator = 0
     this.clearEffects()
     this.curtainVisible.value = false
     this.finalVisible.value = false
@@ -539,9 +543,12 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.eventHighlightTimer = 0.45
         this.eventHighlight.value = true
       } else if (ev.type === "paradox") {
-        this.spawnRing(ev.x, ev.y, "#a855f7", 44)
-        this.spawnSparks(ev.x, ev.y, "#a855f7", 6)
-        this.eventHighlightTimer = 0.7
+        this.bulletTimeTicks = 21
+        this.bulletTimeAccumulator = 0
+        this.spawnRing(ev.x, ev.y, "#a855f7", 72)
+        this.spawnSparks(ev.x, ev.y, "#ffd166", 12)
+        this.addPopup("⚡ ТАЙМЛАЙН ПЕРЕПИСАН!", ev.x, ev.y - 36, "#ffd166")
+        this.eventHighlightTimer = 1.2
         this.eventHighlight.value = true
       } else if (ev.type === "portal") {
         this.spawnRing(ev.x, ev.y, "#a855f7", 48)
@@ -703,6 +710,12 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   protected updateFixed(_dt: number): void {
     const p = this.phase.peek()
     if (p === "play" && this.currentSim) {
+      if (this.bulletTimeTicks > 0) {
+        this.bulletTimeAccumulator++
+        if (this.bulletTimeAccumulator < 4) return
+        this.bulletTimeAccumulator = 0
+        this.bulletTimeTicks--
+      }
       if (this.hitStopFrames > 0) {
         this.hitStopFrames--
       } else if (this.playTick < TOTAL_TICKS) {
