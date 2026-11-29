@@ -17,7 +17,7 @@ const synth: Record<SfxId, { start: number; end: number; duration: number; wave:
 export function unlockSfx(): void {
   if (unlocked) return
   unlocked = true
-  const AudioContextCtor = (globalThis as any).AudioContext
+  const AudioContextCtor = (globalThis as any).AudioContext || (globalThis as any).webkitAudioContext
   if (typeof AudioContextCtor === "function") {
     try { webAudio = new AudioContextCtor(); void webAudio.resume() } catch { webAudio = null }
   }
@@ -36,6 +36,7 @@ function playSynth(id: SfxId, volume: number): boolean {
   const ctx = webAudio
   if (!ctx || ctx.state === "closed") return false
   try {
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") void ctx.resume()
     const p = synth[id], osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime
     osc.type = p.wave
     osc.frequency.setValueAtTime(p.start, now)

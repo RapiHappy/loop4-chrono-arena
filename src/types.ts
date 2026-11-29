@@ -262,12 +262,11 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
   reactor: {
     id: "reactor", name: "Хроно-Реактор", subtitle: "Дверь открывается на 1.50с • панели 1.6×", accent: "#fb923c",
     obstacles: [
-      { x: 250, y: 266, w: 100, h: 18 }, { x: 250, y: 316, w: 100, h: 18 },
-      { x: 250, y: 284, w: 18, h: 32 }, { x: 332, y: 284, w: 18, h: 32 },
-      { x: 280, y: 282, w: 40, h: 36 },
+      { x: 220, y: 282, w: 58, h: 36 },
+      { x: 322, y: 282, w: 58, h: 36 },
     ],
     cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
-    reactorDoor: { x: 280, y: 282, w: 40, h: 36 },
+    reactorDoor: { x: 278, y: 282, w: 44, h: 36 },
     speedPanels: [{ x: 100, y: 250, w: 62, h: 100 }, { x: 438, y: 250, w: 62, h: 100 }],
   },
 }

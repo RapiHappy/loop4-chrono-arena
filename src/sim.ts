@@ -208,8 +208,8 @@ function getWallSegments(arenaId: ArenaId = "standard", tick = 0): [number, numb
   const key = `${arenaId}:${doorOpen ? "open" : "closed"}`
   const cached = WALL_CACHE[key]
   if (cached) return cached
-  const obstacles = doorOpen && arena.reactorDoor
-    ? arena.obstacles.filter((o) => !(o.x === arena.reactorDoor!.x && o.y === arena.reactorDoor!.y && o.w === arena.reactorDoor!.w && o.h === arena.reactorDoor!.h))
+  const obstacles = !doorOpen && arena.reactorDoor
+    ? [...arena.obstacles, arena.reactorDoor]
     : arena.obstacles
   const built: [number, number, number, number][] = [
     [0, 0, W, 0], [W, 0, W, H], [W, H, 0, H], [0, H, 0, 0],
@@ -327,7 +327,7 @@ export function traceLaser(
 
     segments.push({ x1: px, y1: py, x2: endPt.x, y2: endPt.y, bounce: bounces })
 
-    if (bestMirror && bestMirrorT < bestWallT && bestMirrorT < bestShieldT && bestMirrorT < bestPortalT && bounces < MAX_BOUNCES) {
+    if (bestMirror && bestMirrorT === stopT && bounces < MAX_BOUNCES) {
       bounces++
       const sx = bestMirror.segment[1].x - bestMirror.segment[0].x
       const sy = bestMirror.segment[1].y - bestMirror.segment[0].y
@@ -342,7 +342,7 @@ export function traceLaser(
       continue
     }
 
-    if (bestPortal && bestPortalT < bestWallT && bestPortalT < bestShieldT && portalCount < 2) {
+    if (bestPortal && bestPortalT === stopT && portalCount < 2) {
       portalCount++
       portalPoints.push(bestPortal.hit)
       px = bestPortal.exit.x + dx * (bestPortal.exit.radius + 3)
@@ -350,7 +350,7 @@ export function traceLaser(
       continue
     }
 
-    if (bestShield && bestShieldT < bestWallT && bestShieldT < bestPortalT && bounces < MAX_BOUNCES) {
+    if (bestShield && bestShieldT === stopT && bounces < MAX_BOUNCES) {
       bounces++
       const sx = Math.cos(bestShield.unit.angle)
       const sy = Math.sin(bestShield.unit.angle)
@@ -828,7 +828,7 @@ export function formatDiffSummary(
   mode: GameMode,
 ): { title: string; details: string; hasChanges: boolean } | null {
   if (!diff) return null
-  const roleNames: Record<Role, string> = { runner: "Бегун", sniper: "Снайпер", shield: "Щит" }
+  const roleNames: Record<Role, string> = { runner: "Бегун", sniper: "Снайпер", shield: "Щит", eon: "Эон" }
   const teamName = (t: Team) => (mode === "pvp" ? (t === "blue" ? "Синий" : "Красный") : t === "blue" ? "Твой" : "Враг.")
   const sd = diff.scoreDiff
   const title = diff.hasChanges

@@ -8,7 +8,7 @@
     { "tap": "btn-arena-rift", "expect": { "node": "btn-arena-rift", "text": "ВЫБРАНО" } },
     { "tap": "btn-select-play-ai", "expect": { "log": "arena=rift" } },
     { "tap": "role-runner" },
-    { "drag": { "x": 75, "y": 579 }, "to": { "x": 75, "y": 220 }, "ms": 220 },
+    { "drag": { "x": 440, "y": 584 }, "to": { "x": 440, "y": 290 }, "ms": 220 },
     { "tap": "btn-launch", "expect": { "log": "playStart round=1" } },
     { "frames": 150, "expect": { "log": "portal event" } }
   ]

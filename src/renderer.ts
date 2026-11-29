@@ -80,7 +80,7 @@ export interface RenderInput {
 
 export function getHandlePos(plan: UnitPlan | null): { cx: number; cy: number; hx: number; hy: number } | null {
   if (!plan || !plan.path || plan.path.length === 0) return null
-  if (plan.role === "runner") return null
+  if (plan.role === "runner" || plan.role === "eon") return null
   const end = plan.path[plan.path.length - 1]
   const r = 52
   return {
@@ -282,7 +282,7 @@ export class ArenaRenderer {
       c.strokeStyle="#c084fc"; c.lineWidth=2; c.setLineDash([4,5])
       c.beginPath().arc(u.x,u.y,22,0,Math.PI*2).stroke(); c.setLineDash([])
       c.fillStyle="#e9d5ff"; c.font="bold 10px monospace"; c.textAlign="center"
-      c.fillText("☠ 1.8s",u.x,u.y-29)
+      c.fillText(`☠ ${(u.deathTick / TPS).toFixed(1)}с`,u.x,u.y-29)
     }
     c.restore()
   }
@@ -407,11 +407,17 @@ export class ArenaRenderer {
 
     if (u.role === "eon" && u.deployed) {
       c.save()
-      c.globalAlpha=0.14+Math.sin(animTime*3)*0.04
-      c.fillStyle="#a855f7"; c.beginPath().arc(u.x,u.y,88,0,Math.PI*2).fill()
-      c.globalAlpha=0.7; c.strokeStyle="#c084fc"; c.lineWidth=2
-      c.beginPath().arc(u.x,u.y,88,0,Math.PI*2).stroke()
-      for(let k=0;k<12;k++){const a=k*Math.PI/6; c.beginPath().moveTo(u.x+Math.cos(a)*78,u.y+Math.sin(a)*78).lineTo(u.x+Math.cos(a)*88,u.y+Math.sin(a)*88).stroke()}
+      c.globalAlpha = 0.14 + Math.sin(animTime * 3) * 0.04
+      c.fillStyle = "#a855f7"
+      c.beginPath().arc(0, 0, 88, 0, Math.PI * 2).fill()
+      c.globalAlpha = 0.7
+      c.strokeStyle = "#c084fc"
+      c.lineWidth = 2
+      c.beginPath().arc(0, 0, 88, 0, Math.PI * 2).stroke()
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6
+        c.beginPath().moveTo(Math.cos(a) * 78, Math.sin(a) * 78).lineTo(Math.cos(a) * 88, Math.sin(a) * 88).stroke()
+      }
       c.restore()
     }
     if (u.role === "shield" && u.deployed) {
@@ -728,7 +734,7 @@ export class ArenaRenderer {
             : []
 
           if (dp.role === "sniper") {
-            const trace = traceLaser(end.x, end.y, dp.angle, "draft", refUnits, input.arenaId)
+            const trace = traceLaser(end.x, end.y, dp.angle, "draft", refUnits, input.arenaId, previewSimTick)
             c.save()
             c.strokeStyle = teamCol
             c.lineWidth = 2.5
@@ -818,6 +824,14 @@ export class ArenaRenderer {
               c.restore()
             }
           }
+        } else if (dp.role === "eon") {
+          c.save()
+          c.strokeStyle = "rgba(192, 132, 252, 0.55)"
+          c.lineWidth = 1.8
+          c.setLineDash([6, 5])
+          c.beginPath().arc(end.x, end.y, 88, 0, Math.PI * 2).stroke()
+          c.setLineDash([])
+          c.restore()
         }
 
         const travel = input.previewTick * DT * dpSpeed
@@ -853,7 +867,7 @@ export class ArenaRenderer {
             moveAngle: sample.angle,
             alive: true,
             moving: !sample.finished && dp.path.length > 1,
-            deployed: dp.role === "shield" && sample.finished,
+            deployed: (dp.role === "shield" || dp.role === "eon") && sample.finished,
             charging: false,
             roundAdded: input.round,
           },

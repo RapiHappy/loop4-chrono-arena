@@ -129,13 +129,13 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   private lastCamDiff = false
 
   private keyboardListener = (e: any) => {
-    if (e.repeat || this.phase.peek() !== "plan" || this.finalVisible.peek()) return
+    if (e.repeat || this.phase.peek() !== "plan" || this.finalVisible.peek() || this.curtainVisible.peek()) return
     const roles: Record<string, Role> = { Digit1: "runner", Digit2: "sniper", Digit3: "shield", Digit4: "eon" }
     const role = roles[e.code]
     if (role) { this.selectRole(role); return }
     if (e.code === "Space") { this.commitPlan(); return }
     if (e.code === "KeyR") { this.clearDraft(); return }
-    if (this.draftPlan && this.draftPlan.role !== "runner") {
+    if (this.draftPlan && (this.draftPlan.role === "sniper" || this.draftPlan.role === "shield")) {
       if (e.code === "KeyQ") this.draftPlan.angle -= Math.PI / 12
       else if (e.code === "KeyE") this.draftPlan.angle += Math.PI / 12
       else return
@@ -305,7 +305,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
           return
         }
       } else if (this.draftPlan.path.length > 1 && !this.isInTeamBase(pos.y, team)) {
-        this.addPopup("Нажми «Сброс» или начни с базы", W / 2, H - BASE_H - 18, "#ffd166")
+        this.addPopup("Нажми «Сброс» или начни с базы", W / 2, team === "red" ? BASE_H + 28 : H - BASE_H - 18, "#ffd166")
         return
       }
     }
@@ -532,6 +532,8 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     this.playTick = 0
     this.triggeredEventIdx = 0
     this.hitStopFrames = 0
+    this.bulletTimeTicks = 0
+    this.bulletTimeAccumulator = 0
     this.clearEffects()
 
     if (!this.isReplayingFinal) {
@@ -754,13 +756,17 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   }
 
   protected updateFixed(_dt: number): void {
-    if (this.phase.peek() === "plan" && this.draftPlan && this.draftPlan.role !== "runner" && !Input.mouse.onUI) {
+    if (
+      this.phase.peek() === "plan" &&
+      this.draftPlan &&
+      (this.draftPlan.role === "sniper" || this.draftPlan.role === "shield") &&
+      !Input.mouse.onUI
+    ) {
       const wheel = Input.mouse.wheel.y
       if (wheel) { this.draftPlan.angle += wheel * 0.12; this.renderFrame() }
     }
     const p = this.phase.peek()
     if (p === "play" && this.currentSim) {
-      if (this.playTick > 0 && this.playTick % TPS === 0) playSfx("tick", 0.14)
       if (this.bulletTimeTicks > 0) {
         this.bulletTimeAccumulator++
         if (this.bulletTimeAccumulator < 4) return
@@ -772,6 +778,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
       } else if (this.playTick < TOTAL_TICKS) {
         this.processPlaybackEvents(this.currentSim.events, this.playTick)
         this.playTick++
+        if (this.playTick > 0 && this.playTick < TOTAL_TICKS && this.playTick % TPS === 0) playSfx("tick", 0.14)
         const f = this.currentSim.frames[clamp(this.playTick, 0, TOTAL_TICKS)]
         let bLive = 0
         let rLive = 0
@@ -930,11 +937,13 @@ export function createArenaScene(onBackToMenu: () => void): {
           UIBox().style({ width: 10, height: 10, borderRadius: 5, backgroundColor: "#ff2e63", marginLeft: 5 }),
         ).style({ alignItems: "center" }),
         UIText(() =>
-          sys.isTutorial.value
-            ? `ОБУЧЕНИЕ ${sys.round.value} / ${sys.maxRounds.value}`
-            : sys.round.value > 4
-              ? "⚡ ОВЕРТАЙМ 5/5"
-              : `РАУНД ${sys.round.value} / ${sys.maxRounds.value}`,
+          sys.isPrologue.value
+            ? "ПРОЛОГ"
+            : sys.isTutorial.value
+              ? `ОБУЧЕНИЕ ${sys.round.value} / ${sys.maxRounds.value}`
+              : sys.round.value > 4
+                ? "⚡ ОВЕРТАЙМ 5/5"
+                : `РАУНД ${sys.round.value} / ${sys.maxRounds.value}`,
         )
           .named("round-pill")
           .style({
@@ -947,10 +956,10 @@ export function createArenaScene(onBackToMenu: () => void): {
             paddingHorizontal: 8,
           }),
         UIRow(
-          UIButton(UIText(() => (sys.mode === "prologue" ? "Пропустить пролог" : "Пропустить")).style({ color: "#b7ffdf", fontSize: 10, fontWeight: "bold" }))
+          UIButton(UIText(() => (sys.isPrologue.value ? "Пропустить пролог" : "Пропустить")).style({ color: "#b7ffdf", fontSize: 10, fontWeight: "bold" }))
             .named("btn-skip-tut")
             .style({
-              display: () => (sys.isTutorial.value || sys.mode === "prologue" ? "flex" : "none"),
+              display: () => (sys.isTutorial.value || sys.isPrologue.value ? "flex" : "none"),
               backgroundColor: "rgba(46,229,157,0.18)",
               borderWidth: 1,
               borderColor: "rgba(46,229,157,0.45)",
@@ -963,7 +972,7 @@ export function createArenaScene(onBackToMenu: () => void): {
           UIText(() => sys.phaseBadge.value)
             .named("phase-chip")
             .style({
-              display: () => (sys.isTutorial.value ? "none" : "flex"),
+              display: () => (sys.isTutorial.value || sys.isPrologue.value ? "none" : "flex"),
               color: "#00f0ff",
               fontSize: 10,
               fontWeight: "bold",
@@ -974,7 +983,7 @@ export function createArenaScene(onBackToMenu: () => void): {
               marginRight: 5,
             }),
           UIButton(
-            UIText(() => (sfxEnabled.value ? "🔊" : "🔇")).style({
+            UIText(() => (sfxEnabled.value ? "ЗВУК" : "ТИХО")).style({
               color: () => (sfxEnabled.value ? "#00f0ff" : "#8b9bb8"),
               fontSize: 9,
               fontWeight: "bold",
@@ -1060,13 +1069,13 @@ export function createArenaScene(onBackToMenu: () => void): {
           pointerEvents: "none",
         }),
     ).style({ width: "100%", alignItems: "center", pointerEvents: "none" }),
-  ).style({ top: 6, left: 8, right: 8, alignItems: "center", pointerEvents: "none", touchAction: "none" })
+  ).style({ top: 6, left: 8, right: 8, alignItems: "center", pointerEvents: "none" })
 
   // Interactive scrub bar helper
   const updateScrubFromX = (clientX: number) => {
     const vw = device.width || 1280
     const panelW = Math.min(500, vw - 36)
-    const barW = Math.max(120, panelW - 180)
+    const barW = Math.max(120, panelW - 196)
     const barLeft = (vw - barW) / 2
     sys.setPreviewTimeRatio((clientX - barLeft) / barW)
   }
@@ -1102,7 +1111,7 @@ export function createArenaScene(onBackToMenu: () => void): {
           .named("scrub-bar")
           .style({
             flex: 1,
-            height: 24,
+            height: 20,
             marginHorizontal: 8,
             justifyContent: "center",
             alignItems: "center",
@@ -1124,7 +1133,7 @@ export function createArenaScene(onBackToMenu: () => void): {
           .onClick(() => sys.stepPreviewTime(30)),
         UIText(() => `⏱ ${(sys.previewTick.value / TPS).toFixed(1)}с`)
           .named("time-val")
-          .style({ color: "#00f0ff", fontSize: 12, fontWeight: "bold", marginLeft: 8, width: 34, textAlign: "right" }),
+          .style({ color: "#00f0ff", fontSize: 12, fontWeight: "bold", marginLeft: 8, width: 52, textAlign: "right" }),
       ).style({ width: "100%", alignItems: "center" }),
       UIRow(
         UIText(() => {
@@ -1133,10 +1142,10 @@ export function createArenaScene(onBackToMenu: () => void): {
           const labels: Record<string, string> = { laser: "🔴 луч", ricochet: "↗ рикошет", kill: "☠ сбит", ram: "💥 таран", pickup: "✦ ядро", deliver: "◆ доставка", paradox: "⚡ парадокс", portal: "🌀 портал", charge: "⌛ заряд" }
           return "⏱ " + events.slice(0, 5).map(e => `${(e.tick / TPS).toFixed(1)}с ${labels[e.type] || e.type}`).join(" · ")
         }).style({ color: "#c4b5fd", fontSize: 9, textAlign: "center", width: "100%" }),
-      ).style({ width: "100%", marginTop: 2, marginBottom: 3 }),
+      ).style({ width: "100%", marginTop: 2, marginBottom: 2 }),
       UIRow(
         UIText(() => `⚡ Запас хода: ${sys.energyPct.value}%`).style({ color: "#8b9bb8", fontSize: 10, fontWeight: "bold" }),
-      ).style({ width: "100%", justifyContent: "space-between", marginTop: 3, marginBottom: 4 }),
+      ).style({ width: "100%", justifyContent: "space-between", marginTop: 1, marginBottom: 3 }),
       UIRow(
         makeRoleBtn("runner", "🏃", "Бегун", "Ядра + Таран"),
         UIBox().style({ width: 6 }),
@@ -1154,7 +1163,7 @@ export function createArenaScene(onBackToMenu: () => void): {
             borderWidth: 1,
             borderColor: "rgba(255,255,255,0.16)",
             borderRadius: 12,
-            paddingVertical: 10,
+            paddingVertical: 9,
             paddingHorizontal: 14,
             marginRight: 8,
           })
@@ -1172,13 +1181,13 @@ export function createArenaScene(onBackToMenu: () => void): {
             backgroundColor: () => (sys.hasDraft.value && sys.phase.value === "plan" ? "#00d2ff" : "#1c3352"),
             opacity: () => (sys.hasDraft.value && sys.phase.value === "plan" ? 1 : 0.45),
             borderRadius: 12,
-            paddingVertical: 10,
+            paddingVertical: 9,
             paddingHorizontal: 12,
             alignItems: "center",
             justifyContent: "center",
           })
           .onClick(() => sys.commitPlan()),
-      ).style({ width: "100%", marginTop: 6 }),
+      ).style({ width: "100%", marginTop: 5 }),
     ).style({
       width: "100%",
       maxWidth: 520,
@@ -1186,9 +1195,10 @@ export function createArenaScene(onBackToMenu: () => void): {
       borderWidth: 1,
       borderColor: "rgba(0, 240, 255, 0.25)",
       borderRadius: 16,
-      padding: 8,
+      paddingVertical: 6,
+      paddingHorizontal: 8,
     }),
-  ).style({ bottom: 6, left: 8, right: 8, alignItems: "center", touchAction: "none" })
+  ).style({ bottom: 6, left: 8, right: 8, alignItems: "center" })
 
   // PvP Pass & Play Privacy Curtain Modal
   const curtainModal = UIWidget(
