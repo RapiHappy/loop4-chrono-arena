@@ -67,159 +67,33 @@ const rulesModal = UIWidget(
     display: () => (showRules.value ? "flex" : "none"),
   })
 
+const menuArenaCard = (id: ArenaId, label: string, color: string) =>
+  UIButton(UIColumn(
+    UIText(label).style({ color: "#f4f7ff", fontSize: 12, fontWeight: "bold", textAlign: "center" }),
+    UIText(() => saveState.value.selectedArena === id ? "● ACTIVE" : "SELECT").style({ color: () => saveState.value.selectedArena === id ? color : "#71819f", fontSize: 9, fontWeight: "bold", marginTop: 5 }),
+  ).style({ alignItems: "center", justifyContent: "center" }))
+  .named("menu-arena-" + id)
+  .style({ flex: 1, paddingVertical: 13, paddingHorizontal: 3, backgroundColor: () => saveState.value.selectedArena === id ? "rgba(255,255,255,0.10)" : "#0a1120", borderWidth: 1.5, borderColor: () => saveState.value.selectedArena === id ? color : "rgba(255,255,255,0.12)", borderRadius: 13, alignItems: "center", justifyContent: "center" })
+  .onClick(() => { unlockSfx(); setSelectedArena(id) })
+
 const startScreen = UIScreen(
   UIScrollable(
     UIColumn(
-      UIText("ХРОНО-АРЕНА • 4×4 СЕК").style({
-        color: "#00f0ff",
-        fontSize: 11,
-        fontWeight: "bold",
-        backgroundColor: "rgba(0,240,255,0.12)",
-        borderRadius: 999,
-        paddingVertical: 4,
-        paddingHorizontal: 10,
-        marginBottom: 8,
-      }),
-      UIText("LOOP 4").style({ color: "#eef4ff", fontSize: 38, fontWeight: "bold", marginBottom: 6 }),
-      UIText("За 4 раунда собери команду клонов одним свайпом, перепиши прошлое и забери больше энерго-ядер.").style({
-        color: "#8b9bb8",
-        fontSize: 13,
-        textAlign: "center",
-        marginBottom: 18,
-      }),
-      UIButton(UIText("🎬 СПАСИ КЛОНА • ПРОЛОГ").style({ color: "#e9d5ff", fontSize: 14, fontWeight: "bold" }))
-        .named("play-prologue")
-        .style({ width: "100%", backgroundColor: "rgba(168,85,247,0.18)", borderWidth: 1, borderColor: "rgba(168,85,247,0.55)", borderRadius: 14, paddingVertical: 12, marginBottom: 10, alignItems: "center", justifyContent: "center" })
-        .onClick(() => launchMatch("prologue")),
-      UIButton(UIText("⚡ БЫСТРЫЙ БОЙ").style({ color: "#03111c", fontSize: 15, fontWeight: "bold" }))
-        .named("play-ai")
-        .style({
-          width: "100%",
-          backgroundColor: "#00d2ff",
-          borderRadius: 14,
-          paddingVertical: 13,
-          marginBottom: 10,
-          alignItems: "center",
-          justifyContent: "center",
-        })
-        .onClick(() => launchMatch("ai")),
-      UIButton(UIText("🎓 ОБУЧЕНИЕ (3 ШАГА)").style({ color: "#b7ffdf", fontSize: 14, fontWeight: "bold" }))
-        .named("play-tutorial")
-        .style({
-          width: "100%",
-          backgroundColor: "rgba(46,229,157,0.16)",
-          borderWidth: 1,
-          borderColor: "rgba(46,229,157,0.45)",
-          borderRadius: 14,
-          paddingVertical: 12,
-          marginBottom: 10,
-          alignItems: "center",
-          justifyContent: "center",
-        })
-        .onClick(() => launchMatch("tutorial")),
-      UIButton(UIText("⚔️ ДУЭЛЬ 1 НА 1").style({ color: "#eef4ff", fontSize: 14, fontWeight: "bold" }))
-        .named("play-pvp")
-        .style({
-          width: "100%",
-          backgroundColor: "#16203a",
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.16)",
-          borderRadius: 14,
-          paddingVertical: 12,
-          marginBottom: 10,
-          alignItems: "center",
-          justifyContent: "center",
-        })
-        .onClick(() => launchMatch("pvp")),
-      UIText(() => {
-        const sv = saveState.value
-        const arenaName = ARENAS[sv.selectedArena].name
-        const ab = !sv.unlockedOverclock ? "Форсаж: закрыт" : sv.overclockEnabled ? "Форсаж: ВКЛ" : "Форсаж: ВЫКЛ"
-        return `Арена: ${arenaName} • ${ab}`
-      })
-        .named("loadout-summary")
-        .style({
-          color: "#b7c9e8",
-          fontSize: 11,
-          textAlign: "center",
-          marginBottom: 10,
-        }),
-      UIButton(UIText("Арена и способность").style({ color: "#e9d5ff", fontSize: 13, fontWeight: "bold" }))
-        .named("open-select")
-        .style({
-          width: "100%",
-          backgroundColor: "rgba(168,85,247,0.18)",
-          borderWidth: 1,
-          borderColor: "rgba(168,85,247,0.48)",
-          borderRadius: 12,
-          paddingVertical: 10,
-          marginBottom: 10,
-          alignItems: "center",
-          justifyContent: "center",
-        })
-        .onClick(() => {
-          unlockSfx()
-          selectScreen.open()
-        }),
-      UIButton(UIText("📖 Правила").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
-        .named("open-rules")
-        .style({
-          width: "100%",
-          backgroundColor: "#0f1628",
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.14)",
-          borderRadius: 12,
-          paddingVertical: 10,
-          alignItems: "center",
-          justifyContent: "center",
-        })
-        .onClick(() => {
-          showRules.value = true
-        }),
+      UIText("LOOP 4  //  ХРОНО-АРЕНА").style({ color: "#b7ffdf", fontSize: 12, fontWeight: "bold", marginBottom: 7 }),
+      UIText("ПЕРЕПИШИ ПРОШЛОЕ. СПАСИ КОМАНДУ.").style({ color: "#f4f7ff", fontSize: 22, fontWeight: "bold", textAlign: "center", marginBottom: 6 }),
+      UIText("4 петли • 4 меха • один точный свайп меняет исход").style({ color: "#8b9bb8", fontSize: 12, textAlign: "center", marginBottom: 18 }),
+      UIRow(menuArenaCard("prism", "◈ ПРИЗМА", "#00f5a0"), UIBox().style({ width: 7 }), menuArenaCard("reactor", "◎ РЕАКТОР", "#fb923c"), UIBox().style({ width: 7 }), menuArenaCard("rift", "⟡ РАЗЛОМ", "#c084fc")).style({ width: "100%", marginBottom: 16 }),
+      UIButton(UIText("⚡  В БОЙ").style({ color: "#03111c", fontSize: 17, fontWeight: "bold" })).named("play-ai").style({ width: "100%", backgroundColor: "#00d2ff", borderRadius: 16, paddingVertical: 16, marginBottom: 10, alignItems: "center", justifyContent: "center" }).onClick(() => launchMatch("ai")),
+      UIButton(UIText("🎬  СПАСИ КЛОНА  •  ПРОЛОГ").style({ color: "#f3e8ff", fontSize: 13, fontWeight: "bold" })).named("play-prologue").style({ width: "100%", backgroundColor: "rgba(168,85,247,0.18)", borderWidth: 1, borderColor: "rgba(192,132,252,0.55)", borderRadius: 14, paddingVertical: 13, marginBottom: 14, alignItems: "center", justifyContent: "center" }).onClick(() => launchMatch("prologue")),
       UIRow(
-        UIColumn(
-          UIText("🏃 Бегун").style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }),
-          UIText("Ядра + Таран").style({ color: "#8b9bb8", fontSize: 9 }),
-        ).style({ flex: 1, alignItems: "center" }),
-        UIColumn(
-          UIText("🎯 Снайпер").style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }),
-          UIText("Лазер 0.4с").style({ color: "#8b9bb8", fontSize: 9 }),
-        ).style({ flex: 1, alignItems: "center" }),
-        UIColumn(
-          UIText("🛡️ Щит").style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }),
-          UIText("Рикошет ×4").style({ color: "#8b9bb8", fontSize: 9 }),
-        ).style({ flex: 1, alignItems: "center" }),
-        UIColumn(
-          UIText("⏳ Эон").style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }),
-          UIText("Сфера 0.45×").style({ color: "#8b9bb8", fontSize: 9 }),
-        ).style({ flex: 1, alignItems: "center" }),
-      ).style({
-        width: "100%",
-        marginTop: 14,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.08)",
-      }),
-    ).style({
-      width: "100%",
-      maxWidth: 400,
-      backgroundColor: "#0f1628",
-      borderWidth: 1,
-      borderColor: "rgba(0,240,255,0.35)",
-      borderRadius: 20,
-      padding: 20,
-      alignItems: "center",
-      marginVertical: "auto",
-      marginHorizontal: "auto",
-    }),
-  ).style({ width: "100%", flexGrow: 1, padding: 16 }),
-)
-  .named("start")
-  .style({
-    backgroundColor: "#070b14",
-    alignItems: "center",
-  })
-  .widgets(rulesModal)
+        UIButton(UIText("⚔️  ДУЭЛЬ 1×1").style({ color: "#eef4ff", fontSize: 12, fontWeight: "bold" })).named("play-pvp").style({ flex: 1, backgroundColor: "#111b30", borderWidth: 1, borderColor: "rgba(255,255,255,0.13)", borderRadius: 12, paddingVertical: 12, alignItems: "center", justifyContent: "center" }).onClick(() => launchMatch("pvp")),
+        UIBox().style({ width: 8 }),
+        UIButton(UIText("📖  ПРАВИЛА").style({ color: "#eef4ff", fontSize: 12, fontWeight: "bold" })).named("open-rules").style({ flex: 1, backgroundColor: "#111b30", borderWidth: 1, borderColor: "rgba(255,255,255,0.13)", borderRadius: 12, paddingVertical: 12, alignItems: "center", justifyContent: "center" }).onClick(() => { showRules.value = true }),
+      ).style({ width: "100%" }),
+      UIText("STRIDER  /  VECTOR  /  AEGIS  /  EON").style({ color: "#465675", fontSize: 9, fontWeight: "bold", textAlign: "center", marginTop: 20 }),
+    ).style({ width: "100%", maxWidth: 440, paddingHorizontal: 18, paddingTop: 38, paddingBottom: 46, justifyContent: "center", marginHorizontal: "auto" }),
+  ).style({ width: "100%", flexGrow: 1 }),
+).named("start").style({ backgroundColor: "#050914", alignItems: "center" }).widgets(rulesModal)
 
 const makeArenaOption = (id: ArenaId, badgeColor: string) => {
   const cfg = ARENAS[id]

@@ -249,8 +249,12 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
     },
   },
   prism: {
-    id: "prism", name: "Призма-01", subtitle: "4 зеркальные грани • лазеры до 4 рикошетов", accent: "#67e8f9",
-    obstacles: [{ x: 265, y: 210, w: 70, h: 18 }, { x: 265, y: 372, w: 70, h: 18 }],
+    id: "prism", name: "Призма-01", subtitle: "4 зеркальные грани • лазеры до 4 рикошетов", accent: "#00f5a0",
+    obstacles: [
+      { x: 75, y: 220, w: 70, h: 18 }, { x: 455, y: 220, w: 70, h: 18 },
+      { x: 75, y: 362, w: 70, h: 18 }, { x: 455, y: 362, w: 70, h: 18 },
+      { x: 265, y: 210, w: 70, h: 18 }, { x: 265, y: 372, w: 70, h: 18 },
+    ],
     cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
     mirrors: [
       [{ x: 155, y: 160 }, { x: 235, y: 220 }],
@@ -262,8 +266,10 @@ export const ARENAS: Record<ArenaId, ArenaConfig> = {
   reactor: {
     id: "reactor", name: "Хроно-Реактор", subtitle: "Дверь открывается на 1.50с • панели 1.6×", accent: "#fb923c",
     obstacles: [
+      { x: 70, y: 188, w: 72, h: 20 },
       { x: 220, y: 282, w: 58, h: 36 },
       { x: 322, y: 282, w: 58, h: 36 },
+      { x: 458, y: 392, w: 72, h: 20 },
     ],
     cores: [{ id: 0, x: 150, y: 300 }, { id: 1, x: 300, y: 300 }, { id: 2, x: 450, y: 300 }],
     reactorDoor: { x: 278, y: 282, w: 44, h: 36 },

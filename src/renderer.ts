@@ -116,19 +116,21 @@ export class ArenaRenderer {
     const isReactor = arenaId === "reactor"
     const c = new Canvas(W, H, { pixelRatio: 2 })
     const bgGrad = c.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.72)
-    bgGrad.addColorStop(0, isReactor ? "#2a1b10" : isPrism ? "#10252d" : isRift ? "#211034" : isCitadel ? "#17112b" : "#0e172c")
-    bgGrad.addColorStop(1, isReactor ? "#080a12" : isPrism ? "#050b14" : isRift ? "#080511" : isCitadel ? "#080612" : "#060a14")
+    bgGrad.addColorStop(0, isReactor ? "#3a2110" : isPrism ? "#10284a" : isRift ? "#25103e" : isCitadel ? "#17112b" : "#0e172c")
+    bgGrad.addColorStop(1, isReactor ? "#120c08" : isPrism ? "#060d1f" : isRift ? "#0d071a" : isCitadel ? "#080612" : "#060a14")
     c.fillStyle = bgGrad
     c.fillRect(0, 0, W, H)
 
     // Tactical grid
-    c.strokeStyle = isReactor ? "rgba(251,146,60,0.07)" : isPrism ? "rgba(103,232,249,0.08)" : isRift || isCitadel ? "rgba(168, 85, 247, 0.075)" : "rgba(0, 240, 255, 0.045)"
+    c.strokeStyle = isReactor ? "rgba(251,146,60,0.10)" : isPrism ? "rgba(72,150,255,0.12)" : isRift || isCitadel ? "rgba(168, 85, 247, 0.10)" : "rgba(0, 240, 255, 0.045)"
     c.lineWidth = 1
     for (let g = 50; g < W; g += 50) {
       c.beginPath().moveTo(g, 0).lineTo(g, H).stroke()
       c.beginPath().moveTo(0, g).lineTo(W, g).stroke()
     }
 
+    if(isPrism){c.save();c.strokeStyle="rgba(0,245,160,0.07)";c.lineWidth=1;for(let d=-H;d<=W;d+=34){c.beginPath().moveTo(d,0).lineTo(d+H,H).stroke()}c.strokeStyle="rgba(80,140,255,0.08)";for(let d=0;d<W+H;d+=70){c.beginPath().moveTo(d,0).lineTo(d-H,H).stroke()}c.restore()}
+    if(isReactor){c.save();c.translate(W/2,H/2);for(let rr=54;rr<=220;rr+=28){c.strokeStyle=rr%56===0?"rgba(251,146,60,0.14)":"rgba(255,190,90,0.06)";c.lineWidth=rr%56===0?2:1;c.beginPath().arc(0,0,rr,0,Math.PI*2).stroke()}c.restore()}
     // Center line & core rings
     c.strokeStyle = "rgba(255, 255, 255, 0.09)"
     c.lineWidth = 1.5
@@ -158,12 +160,12 @@ export class ArenaRenderer {
     c.lineWidth = 2
     c.beginPath().moveTo(0, H - BASE_H).lineTo(W, H - BASE_H).stroke()
 
-    c.font = "bold 11px sans-serif"
+    c.font = "bold 14px sans-serif"
     c.textAlign = "center"
     c.fillStyle = "rgba(255, 115, 150, 0.78)"
-    c.fillText("БАЗА КРАСНЫХ (+2 ЗА ДОСТАВКУ)", W / 2, 18)
+    c.fillText("▲ БАЗА ВРАГА", W / 2, 22)
     c.fillStyle = "rgba(115, 244, 255, 0.82)"
-    c.fillText("БАЗА СИНИХ — СТАРТ ЗДЕСЬ (+2 ЗА ДОСТАВКУ)", W / 2, H - 12)
+    c.fillText("▼ ТВОЯ БАЗА  •  ДОСТАВКА +2", W / 2, H - 18)
 
     for (const r of arena.obstacles) {
       c.fillStyle = "rgba(0, 0, 0, 0.45)"
@@ -175,16 +177,19 @@ export class ArenaRenderer {
       c.fillStyle = obGrad
       c.strokeStyle = isRift || isCitadel ? "rgba(192, 132, 252, 0.60)" : "rgba(130, 185, 255, 0.55)"
       c.lineWidth = 2
-      c.beginPath().roundRect(r.x, r.y, r.w, r.h, 6).fill().stroke()
-
-      c.fillStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
+      c.beginPath().moveTo(r.x+7,r.y).lineTo(r.x+r.w-7,r.y).lineTo(r.x+r.w,r.y+7).lineTo(r.x+r.w,r.y+r.h-7).lineTo(r.x+r.w-7,r.y+r.h).lineTo(r.x+7,r.y+r.h).lineTo(r.x,r.y+r.h-7).lineTo(r.x,r.y+7).closePath().fill().stroke()
+      c.fillStyle = "rgba(2,7,18,0.72)"
+      c.beginPath().roundRect(r.x+7,r.y+4,Math.max(2,r.w-14),Math.max(2,r.h-8),3).fill()
+      c.strokeStyle = "rgba(220,240,255,0.16)";c.lineWidth=1
+      c.beginPath().moveTo(r.x+9,r.y+3).lineTo(r.x+r.w-9,r.y+3).stroke()
+      c.fillStyle = isPrism ? "rgba(0,245,160,0.34)" : isReactor ? "rgba(251,146,60,0.34)" : isRift || isCitadel ? "rgba(168, 85, 247, 0.34)" : "rgba(0, 240, 255, 0.24)"
       c.fillRect(r.x + 10, r.y + r.h / 2 - 2, r.w - 20, 4)
     }
 
     // Arena frame border
-    c.strokeStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.38)" : "rgba(0, 240, 255, 0.32)"
-    c.lineWidth = 3
-    c.strokeRect(1.5, 1.5, W - 3, H - 3)
+    c.strokeStyle=isRift||isCitadel?"rgba(192,132,252,0.55)":isPrism?"rgba(0,245,160,0.48)":isReactor?"rgba(251,146,60,0.55)":"rgba(0,240,255,0.32)";c.lineWidth=3;c.strokeRect(1.5,1.5,W-3,H-3)
+    c.strokeStyle=isPrism?"#00f5a0":isReactor?"#fb923c":"#c084fc";c.lineWidth=4
+    for(const [x,y,sx,sy] of [[12,12,1,1],[W-12,12,-1,1],[12,H-12,1,-1],[W-12,H-12,-1,-1]] as const){c.beginPath().moveTo(x,y+sy*34).lineTo(x,y).lineTo(x+sx*34,y).stroke()}
 
     const bmp = c.toBitmap()
     c.destroy()
@@ -209,13 +214,13 @@ export class ArenaRenderer {
       c.lineWidth = 3
       c.beginPath().arc(0, 0, p.radius + 4, 0, Math.PI * 2).stroke()
       for (let ring = 0; ring < 3; ring++) {
-        c.save()
-        c.rotate(time * (ring % 2 === 0 ? 0.9 : -1.15) + phase + ring * 2.1)
-        c.strokeStyle = ring === 1 ? "#c084fc" : color
-        c.lineWidth = ring === 1 ? 2 : 1.5
-        c.beginPath().arc(0, 0, p.radius - 3 - ring * 4, -0.75, 1.65).stroke()
-        c.restore()
+        c.save();c.rotate(time * (ring % 2 === 0 ? 0.9 : -1.15) + phase + ring * 2.1)
+        c.strokeStyle = ring === 1 ? "#c084fc" : color;c.lineWidth = ring === 1 ? 2 : 1.5
+        c.beginPath().arc(0,0,p.radius-3-ring*4,-0.75,1.65).stroke();c.restore()
       }
+      // Rotating spiral filaments and deterministic sparks make the portals read as vortices.
+      for(let arm=0;arm<4;arm++){c.save();c.rotate(time*(arm%2? -1.1:1.35)+phase+arm*Math.PI/2);c.strokeStyle=arm%2?"rgba(255,255,255,0.78)":"rgba(192,132,252,0.9)";c.lineWidth=1.5;c.beginPath().arc(0,0,p.radius-9,-1.25,0.55).stroke();c.restore()}
+      for(let spark=0;spark<7;spark++){const q=time*2.2+phase+spark*2.399,r0=p.radius+5+((spark*7)%11);c.fillStyle="rgba(245,208,254,0.8)";c.beginPath().arc(Math.cos(q)*r0,Math.sin(q)*r0,1.2+(spark%3)*0.35,0,Math.PI*2).fill()}
       c.fillStyle = "#f5d0fe"
       c.beginPath().arc(0, 0, 5 + Math.sin(time * 5 + phase) * 1.5, 0, Math.PI * 2).fill()
       c.restore()
@@ -228,28 +233,33 @@ export class ArenaRenderer {
     c.save()
     c.globalAlpha = 0.94 + Math.sin(time * 4) * 0.06
     for (const panel of arena.speedPanels ?? []) {
-      c.fillStyle = "rgba(251,146,60,0.16)"
+      c.fillStyle = "rgba(251,146,60,0.22)"
       c.strokeStyle = "rgba(251,146,60,0.9)"
       c.lineWidth = 2
       c.beginPath().roundRect(panel.x, panel.y, panel.w, panel.h, 12).fill().stroke()
       c.fillStyle = "#fed7aa"
       c.font = "bold 12px monospace"
       c.textAlign = "center"
-      c.fillText("1.6×", panel.x + panel.w / 2, panel.y + panel.h / 2)
+      const flow=(time*42)%22
+      c.fillText(">>>", panel.x + panel.w / 2 + Math.sin(flow/22*Math.PI*2)*4, panel.y + panel.h / 2 - 8)
+      c.font="bold 9px monospace";c.fillText("1.6×",panel.x+panel.w/2,panel.y+panel.h/2+12)
       for (let k=0;k<3;k++) {
         const yy=panel.y+panel.h/2-18+k*18
         c.beginPath().moveTo(panel.x+panel.w/2-10,yy).lineTo(panel.x+panel.w/2,yy+6).lineTo(panel.x+panel.w/2+10,yy).stroke()
       }
     }
     for (const m of arena.mirrors ?? []) {
-      c.strokeStyle = "rgba(103,232,249,0.28)"
-      c.lineWidth = 12
+      c.strokeStyle = "rgba(0,245,160,0.20)"
+      c.lineWidth = 18
       c.beginPath().moveTo(m[0].x,m[0].y).lineTo(m[1].x,m[1].y).stroke()
-      c.strokeStyle = "#a5f3fc"
-      c.lineWidth = 3
+      c.strokeStyle = "#00f5a0"
+      c.lineWidth = 5
       c.beginPath().moveTo(m[0].x,m[0].y).lineTo(m[1].x,m[1].y).stroke()
       c.fillStyle = "#ffffff"
       c.beginPath().arc(m[0].x,m[0].y,4,0,Math.PI*2).arc(m[1].x,m[1].y,4,0,Math.PI*2).fill()
+      const shine=(time*0.55)%1, sx=m[0].x+(m[1].x-m[0].x)*shine, sy=m[0].y+(m[1].y-m[0].y)*shine
+      c.strokeStyle="rgba(255,255,255,0.95)";c.lineWidth=2;c.beginPath().moveTo(sx-8,sy-5).lineTo(sx+8,sy+5).stroke()
+      c.fillStyle="#ffffff";c.beginPath().arc(sx,sy,3,0,Math.PI*2).fill()
     }
     if (arena.reactorDoor) {
       const d=arena.reactorDoor, opened=tick>=Math.round(1.5*TPS)
@@ -544,7 +554,13 @@ export class ArenaRenderer {
       c.beginPath().moveTo(-7,-8).lineTo(0,0).lineTo(7,-8).moveTo(-7,8).lineTo(0,0).lineTo(7,8).stroke()
       c.fillStyle="#c084fc"; c.beginPath().arc(0,0,6,0,Math.PI*2).fill()
     }
-    c.restore()
+    // Reinforced armor, cockpit glass, stabilizers and gyroscopic details.
+    c.save();c.translate(u.x,u.y);c.rotate(u.role==="runner"?u.moveAngle:u.angle);c.globalAlpha=alpha
+    if(u.role==="runner"){c.fillStyle="#07101d";c.strokeStyle=col;c.lineWidth=1.7;c.beginPath().moveTo(20,0).lineTo(6,-13).lineTo(-7,-12).lineTo(-18,-19).lineTo(-13,-5).lineTo(-16,0).lineTo(-13,5).lineTo(-18,19).lineTo(-7,12).lineTo(6,13).closePath().fill().stroke();c.fillStyle="#8ffcff";c.beginPath().moveTo(9,-3).lineTo(2,-6).lineTo(-4,-4).lineTo(-4,4).lineTo(2,6).closePath().fill();for(const side of [-1,1]){c.fillStyle="#00eaff";c.globalAlpha=alpha*(.5+.5*Math.sin(animTime*28+side));c.beginPath().moveTo(-13,side*5).lineTo(-24,side*9).lineTo(-17,side*2).closePath().fill()}}
+    else if(u.role==="sniper"){c.fillStyle="#101a2d";c.strokeStyle=col;c.lineWidth=2;c.beginPath();for(let k=0;k<8;k++){const q=Math.PI/8+k*Math.PI/4,x=Math.cos(q)*18,y=Math.sin(q)*18;k===0?c.moveTo(x,y):c.lineTo(x,y)}c.closePath().fill().stroke();c.strokeStyle="#7b91b6";c.lineWidth=3;for(const side of [-1,1]){c.beginPath().moveTo(-7,side*9).lineTo(-20,side*15).lineTo(-25,side*12).stroke()}const recoil=(u.recoil||0)*5;c.fillStyle="#1e3555";c.strokeStyle="#b9d8ff";c.lineWidth=1.5;c.beginPath().roundRect(1-recoil,-8,26,5,2).fill().stroke();c.beginPath().roundRect(1-recoil,3,26,5,2).fill().stroke();c.fillStyle="#ffd166";c.beginPath().roundRect(4-recoil,-2,18,4,2).fill()}
+    else if(u.role==="shield"){c.fillStyle="#102238";c.strokeStyle="#00f5a0";c.lineWidth=2;c.beginPath().moveTo(18,0).lineTo(8,-16).lineTo(-8,-16).lineTo(-18,-7).lineTo(-18,7).lineTo(-8,16).lineTo(8,16).closePath().fill().stroke();for(const side of [-1,1]){c.fillStyle="#1c4051";c.strokeStyle="#9fffe0";c.beginPath().moveTo(-3,side*8).lineTo(-17,side*18).lineTo(-22,side*15).lineTo(-13,side*4).closePath().fill().stroke()}c.fillStyle="#eafff8";c.beginPath().arc(0,0,5,0,Math.PI*2).fill()}
+    else{c.fillStyle="rgba(168,85,247,0.18)";c.strokeStyle="#d8b4fe";c.lineWidth=2;c.beginPath().arc(0,0,21,0,Math.PI*2).fill().stroke();c.save();c.rotate(animTime*1.35);c.strokeStyle="#f5d0fe";c.lineWidth=2.5;c.beginPath().ellipse(0,0,29,9,0,0,Math.PI*2).stroke();c.restore();c.save();c.rotate(-animTime*1.7);c.strokeStyle="#a78bfa";c.lineWidth=2;c.beginPath().ellipse(0,0,25,7,0,0,Math.PI*2).stroke();c.restore();c.strokeStyle="rgba(237,233,254,0.6)";c.lineWidth=1;for(let k=0;k<16;k++){const q=k*Math.PI/8,r1=25,r2=k%2===0?30:27;c.beginPath().moveTo(Math.cos(q)*r1,Math.sin(q)*r1).lineTo(Math.cos(q)*r2,Math.sin(q)*r2).stroke()}c.fillStyle="#fff";c.beginPath().arc(0,0,5.5,0,Math.PI*2).fill()}
+    c.restore();c.restore()
 
     // Round badge
     c.save()

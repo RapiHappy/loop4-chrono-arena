@@ -384,6 +384,7 @@ interface InternalUnit extends SimUnitSnapshot {
   portalOffsetX: number
   portalOffsetY: number
   portalExitId: "a" | "b" | null
+  portalCooldownUntil: number
   pathDistance: number
   chargeTicksAccum: number
 }
@@ -500,6 +501,7 @@ export function runSimulation(
     portalOffsetX: 0,
     portalOffsetY: 0,
     portalExitId: null,
+    portalCooldownUntil: 0,
     pathDistance: 0,
     chargeTicksAccum: 0,
   }))
@@ -534,9 +536,11 @@ export function runSimulation(
     for (const u of units) {
       if (!u.alive) continue
       const speed = getUnitSpeed(u.role, u.team, blueOverclock)
+      const predicted = samplePath(u.path, u.pathDistance + speed * DT)
+      const predictedX = predicted.x + u.portalOffsetX, predictedY = predicted.y + u.portalOffsetY
       const chronoUnits = units.filter((e) => e.alive && e.role === "eon" && e.deployed)
-      const inChrono = chronoUnits.some((e) => dist(u.x, u.y, e.x, e.y) <= 88)
-      const inSpeedPanel = (arena.speedPanels ?? []).some((panel) => pointInRect(u.x, u.y, panel))
+      const inChrono = chronoUnits.some((e) => dist(predictedX, predictedY, e.x, e.y) <= 88)
+      const inSpeedPanel = (arena.speedPanels ?? []).some((panel) => pointInRect(predictedX, predictedY, panel))
       const movementScale = (inChrono ? 0.45 : 1) * (inSpeedPanel ? 1.6 : 1)
       u.pathDistance += speed * DT * movementScale
       let sample = samplePath(u.path, u.pathDistance)
@@ -549,7 +553,7 @@ export function runSimulation(
       const portals = arena.portals
       if (portals && u.portalExitId) {
         const exit = u.portalExitId === "a" ? portals.a : portals.b
-        if (dist(px, py, exit.x, exit.y) > exit.radius + 10) u.portalExitId = null
+        if (tick >= u.portalCooldownUntil && dist(px, py, exit.x, exit.y) > exit.radius + 10) u.portalExitId = null
       }
       if (portals && !u.portalExitId) {
         if (dist(px, py, portals.a.x, portals.a.y) <= portals.a.radius) {
@@ -558,6 +562,7 @@ export function runSimulation(
           px += portals.b.x - portals.a.x
           py += portals.b.y - portals.a.y
           u.portalExitId = "b"
+          u.portalCooldownUntil = tick + Math.round(0.5 * TPS)
           addEvent(tick, "portal", "🌀 ТЕЛЕПОРТАЦИЯ!", portals.a.x, portals.a.y, "#a855f7")
         } else if (dist(px, py, portals.b.x, portals.b.y) <= portals.b.radius) {
           u.portalOffsetX += portals.a.x - portals.b.x
@@ -565,6 +570,7 @@ export function runSimulation(
           px += portals.a.x - portals.b.x
           py += portals.a.y - portals.b.y
           u.portalExitId = "a"
+          u.portalCooldownUntil = tick + Math.round(0.5 * TPS)
           addEvent(tick, "portal", "🌀 ТЕЛЕПОРТАЦИЯ!", portals.b.x, portals.b.y, "#a855f7")
         }
       }

@@ -177,8 +177,8 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     this.lastCamH = vh
     this.lastCamDiff = diffVis
 
-    const topReserve = diffVis ? 128 : 94
-    const bottomReserve = 172
+    const topReserve = diffVis ? 116 : 82
+    const bottomReserve = 154
     const availW = Math.max(220, vw - 16)
     const availH = Math.max(220, vh - topReserve - bottomReserve)
     const zoom = clamp(Math.min(availW / W, availH / H), 0.35, 1.5)
@@ -274,95 +274,39 @@ export class ArenaSystem extends System<"arena", Scene2D> {
 
   private handleSceneTouchStart(ev: TouchStartEvent<Node2D | null>): void {
     unlockSfx()
-    if (this.phase.peek() !== "plan") return
-    if (this.curtainVisible.peek() || this.finalVisible.peek()) return
-    const pos = this.screenToCanvas(ev.clientX, ev.clientY)
-    const team = this.planningTeam.peek()
-
-    if (this.draftPlan) {
-      const h = getHandlePos(this.draftPlan)
-      if (h) {
-        const nearHandle = dist(pos.x, pos.y, h.hx, h.hy) <= 44
-        const nearEnd = dist(pos.x, pos.y, h.cx, h.cy) <= 68
-        const outsideBase = !this.isInTeamBase(pos.y, team)
-        if (nearHandle || nearEnd || outsideBase) {
-          this.isRotatingHandle = true
-          this.draftPlan.angle = Math.atan2(pos.y - h.cy, pos.x - h.cx)
-          ev.track({
-            onMove: (m) => {
-              if (!this.isRotatingHandle || !this.draftPlan) return
-              const p = this.screenToCanvas(m.clientX, m.clientY)
-              const end = this.draftPlan.path[this.draftPlan.path.length - 1]
-              this.draftPlan.angle = Math.atan2(p.y - end.y, p.x - end.x)
-            },
-            onEnd: () => {
-              this.isRotatingHandle = false
-            },
-            onCancel: () => {
-              this.isRotatingHandle = false
-            },
-          })
-          return
-        }
-      } else if (this.draftPlan.path.length > 1 && !this.isInTeamBase(pos.y, team)) {
-        this.addPopup("Нажми «Сброс» или начни с базы", W / 2, team === "red" ? BASE_H + 28 : H - BASE_H - 18, "#ffd166")
+    if(this.phase.peek()!=="plan"||this.curtainVisible.peek()||this.finalVisible.peek())return
+    const pos=this.screenToCanvas(ev.clientX,ev.clientY),team=this.planningTeam.peek(),plan=this.draftPlan
+    const baseHit=team==="blue"?pos.y>=H-BASE_H-24:pos.y<=BASE_H+24
+    // Give base-start priority; only non-base touches can grab the rotation handle.
+    if(!baseHit&&plan&&(plan.role==="sniper"||plan.role==="shield")){
+      const h=getHandlePos(plan)
+      if(h&&(dist(pos.x,pos.y,h.hx,h.hy)<=42||dist(pos.x,pos.y,h.cx,h.cy)<=36)){
+        this.isRotatingHandle=true
+        const update=(p:Point)=>{const end=plan.path[plan.path.length-1];plan.angle=Math.atan2(p.y-end.y,p.x-end.x);this.renderFrame()}
+        update(pos)
+        ev.track({onMove:(m)=>{if(this.isRotatingHandle&&this.draftPlan===plan)update(this.screenToCanvas(m.clientX,m.clientY))},onEnd:()=>{this.isRotatingHandle=false},onCancel:()=>{this.isRotatingHandle=false}})
         return
       }
     }
-
-    const startY =
-      team === "blue" ? clamp(pos.y, H - BASE_H + 16, H - 22) : clamp(pos.y, 22, BASE_H - 16)
-    const startPt: Point = { x: clamp(pos.x, 26, W - 26), y: startY }
-    const role = this.selectedRole.peek()
-    const defaultAngle = role === "shield" ? 0 : team === "blue" ? -Math.PI / 2 : Math.PI / 2
-
-    this.draftPlan = { role, path: [startPt], angle: defaultAngle }
-    this.isDrawing = true
-    this.hasDraft.value = true
-    this.previewTick.value = 0
-    this.updateEnergy()
-
-    ev.track({
-      onMove: (m) => {
-        if (!this.isDrawing || !this.draftPlan) return
-        const p = this.screenToCanvas(m.clientX, m.clientY)
-        const pts = this.draftPlan.path
-        const last = pts[pts.length - 1]
-        const safePt = pushOutOfObstacles(p.x, p.y, UNIT_RADIUS + 2, this.arenaId)
-        const stepD = dist(last.x, last.y, safePt.x, safePt.y)
-        if (stepD >= 8) {
-          const curLen = pathLength(pts)
-          const maxLen = getUnitMaxPathLen(this.draftPlan.role, team, this.blueOverclock)
-          const rem = maxLen - curLen
-          if (rem >= 2) {
-            let nextPt = safePt
-            let added = stepD
-            if (stepD > rem) {
-              const t = rem / stepD
-              nextPt = pushOutOfObstacles(
-                last.x + (safePt.x - last.x) * t,
-                last.y + (safePt.y - last.y) * t,
-                UNIT_RADIUS + 2,
-                this.arenaId,
-              )
-              added = dist(last.x, last.y, nextPt.x, nextPt.y)
-            }
-            pts.push(nextPt)
-            const newLen = Math.min(maxLen, curLen + added)
-            const unitSpd = getUnitSpeed(this.draftPlan.role, team, this.blueOverclock)
-            const tSec = clamp(newLen / unitSpd, 0, 4.0)
-            this.previewTick.value = Math.round(tSec * TPS)
-            this.updateEnergy()
-          }
-        }
-      },
-      onEnd: () => {
-        this.isDrawing = false
-      },
-      onCancel: () => {
-        this.isDrawing = false
-      },
-    })
+    if(!baseHit){this.addPopup(plan?"Поверни ↻ или начни маршрут из своей базы":"Начни свайп из своей базы",W/2,team==="red"?BASE_H+30:H-BASE_H-24,"#ffd166");return}
+    const startY=team==="blue"?clamp(pos.y,H-BASE_H+12,H-20):clamp(pos.y,20,BASE_H-12)
+    const role=this.selectedRole.peek(),startPt:Point={x:clamp(pos.x,26,W-26),y:startY}
+    this.draftPlan={role,path:[startPt],angle:role==="shield"?0:team==="blue"?-Math.PI/2:Math.PI/2}
+    this.isDrawing=true;this.isRotatingHandle=false;this.hasDraft.value=true;this.previewTick.value=0;this.updateEnergy();playSfx("select",0.18)
+    ev.track({onMove:(m)=>{
+      if(!this.isDrawing||!this.draftPlan)return
+      const p=this.screenToCanvas(m.clientX,m.clientY),pts=this.draftPlan.path,last=pts[pts.length-1]
+      const next=pushOutOfObstacles(p.x,p.y,UNIT_RADIUS+2,this.arenaId),step=dist(last.x,last.y,next.x,next.y)
+      if(step<5)return
+      const used=pathLength(pts),max=getUnitMaxPathLen(this.draftPlan.role,team,this.blueOverclock),remaining=max-used
+      if(remaining<2)return
+      let target=next
+      if(step>remaining){const t=remaining/step;target=pushOutOfObstacles(last.x+(next.x-last.x)*t,last.y+(next.y-last.y)*t,UNIT_RADIUS+2,this.arenaId)}
+      const added=dist(last.x,last.y,target.x,target.y);if(added<2)return
+      pts.push(target);const length=Math.min(max,used+added)
+      this.previewTick.value=Math.round(clamp(length/getUnitSpeed(this.draftPlan.role,team,this.blueOverclock),0,4)*TPS)
+      this.updateEnergy();this.renderFrame()
+    },onEnd:()=>{this.isDrawing=false;this.renderFrame()},onCancel:()=>{this.isDrawing=false;this.renderFrame()}})
   }
 
   startMatch(mode: GameMode): void {
@@ -384,6 +328,14 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     this.isRotatingHandle = false
     this.isReplayingFinal = false
     this.matchParadoxes = 0
+    this.playTick = 0
+    this.triggeredEventIdx = 0
+    this.hitStopFrames = 0
+    this.rewindProg = 0
+    this.previewTick.value = 0
+    this.scoreBlue.value = 0
+    this.scoreRed.value = 0
+    this.energyPct.value = 100
     this.bulletTimeTicks = 0
     this.bulletTimeAccumulator = 0
     this.clearEffects()
@@ -396,10 +348,10 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     if (mode === "prologue") {
       this.selectedRole.value = "shield"
       this.phaseBadge.value = "ПРОЛОГ"
-      this.statusText.value = "Спаси клона: красный Снайпер готовит выстрел"
-      this.bluePlans = [{ role: "runner", path: [{ x: 300, y: 530 }, { x: 300, y: 300 }], angle: -Math.PI / 2 }]
+      this.statusText.value = "Свайпни Щит от нижней базы к лучу (примерно y=330); горизонтальное зеркало вернёт выстрел"
+      this.bluePlans = [{ role: "runner", path: [{ x: 300, y: 530 }, { x: 300, y: 420 }], angle: -Math.PI / 2 }]
       this.redPlans = [{ role: "sniper", path: [{ x: 300, y: 50 }, { x: 300, y: 225 }], angle: Math.PI / 2 }]
-      this.startPlayback()
+      this.enterPlanPhase("blue")
       return
     }
     this.enterPlanPhase("blue")
@@ -487,6 +439,9 @@ export class ArenaSystem extends System<"arena", Scene2D> {
 
   commitPlan(): void {
     if (this.phase.peek() !== "plan" || !this.draftPlan) return
+    if (this.mode === "prologue") {
+      this.bluePlans.push(this.draftPlan);this.draftPlan=null;this.hasDraft.value=false;this.startPlayback();return
+    }
     if (this.mode === "pvp" && this.planningTeam.peek() === "blue") {
       this.bluePlans.push(this.draftPlan)
       this.draftPlan = null
@@ -567,11 +522,11 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.hitStopFrames = 3
         this.spawnSparks(ev.x, ev.y, ev.color, 8)
       } else if (ev.type === "ram") {
-        playSfx("hit", 0.58)
+        playSfx("ram", 0.72)
         this.hitStopFrames = 3
         this.spawnSparks(ev.x, ev.y, "#ffd166", 7)
       } else if (ev.type === "pickup" || ev.type === "deliver") {
-        playSfx("pickup", 0.72)
+        playSfx(ev.type === "deliver" ? "deliver" : "pickup", 0.72)
         this.spawnRing(ev.x, ev.y, "#ffd166", ev.type === "deliver" ? 46 : 32)
         this.eventHighlightTimer = 0.45
         this.eventHighlight.value = true
@@ -623,18 +578,16 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     }
 
     if (this.mode === "prologue") {
-      this.phase.value = "final"
-      this.phaseBadge.value = "ПРОЛОГ ЗАВЕРШЁН"
-      this.statusText.value = "Теперь измени прошлое и спаси Бегуна"
-      this.finalOutcome.value = "win"
-      this.finalBadge.value = "ПРОЛОГ • 1.8 СЕК ДО УДАРА"
-      this.finalTitle.value = "🛡️ СПАСИ КЛОНА"
-      this.finalSub.value = "Красный Снайпер сбил синего Бегуна. Выбери Щит, поверни ↻ к лучу и перепиши исход в обычном бою."
-      this.finalScoreText.value = "1.8с"
-      this.finalParadoxText.value = "ЩИТ"
-      this.finalDiffText.value = "Синий Бегун → ядро → красный лазер → маркер смерти"
-      this.finalVisible.value = true
-      return
+      const clone=this.currentSim.finalUnits.find(u=>u.id==="b0"),sniper=this.currentSim.finalUnits.find(u=>u.id==="r0")
+      const rescued=!!clone?.alive&&!!sniper&&!sniper.alive
+      this.phase.value="final";this.phaseBadge.value=rescued?"КЛОН СПАСЁН":"ПРОЛОГ НЕ ПРОЙДЕН"
+      this.statusText.value=rescued?"Луч отражён в красного Снайпера":"Поставь Щит на пути луча и поверни зеркало горизонтально"
+      this.finalOutcome.value=rescued?"win":"lose";this.finalBadge.value=rescued?"ПРОЛОГ • УСПЕХ":"ПРОЛОГ • ПОПРОБУЙ ЕЩЁ"
+      this.finalTitle.value=rescued?"⚡ ХРОНОЛОГИЯ ИЗМЕНЕНА":"☠ КЛОН ПОГИБ"
+      this.finalSub.value=rescued?"Ты одним свайпом спас клона и уничтожил Снайпера. Теперь обычная арена.":"Проведи Щит от нижней базы к линии луча (примерно y=330) и оставь зеркало горизонтальным. Бегун проходит ядро на y=470 и остаётся за Щитом; выстрел Снайпера — около 1.80с."
+      this.finalScoreText.value=rescued?"+1":"0";this.finalParadoxText.value=rescued?"СПАСЁН":"1.80с"
+      this.finalDiffText.value="Бегун движется к ядру • Снайпер выстреливает на 1.80с • Щит отражает луч"
+      this.finalVisible.value=true;return
     }
     const sc = this.currentSim.scores
     if (this.mode === "tutorial") {
@@ -705,6 +658,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
   }
 
   private advanceToNextRound(): void {
+    playSfx("rewind", 0.45)
     this.round.value = this.round.peek() + 1
     this.enterPlanPhase("blue")
   }
@@ -889,8 +843,7 @@ export function createArenaScene(onBackToMenu: () => void): {
   const makeRoleBtn = (role: Role, icon: string, label: string, hint: string) =>
     UIButton(
       UIColumn(
-        UIText(`${icon} ${label}`).style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }),
-        UIText(hint).style({ color: "#8b9bb8", fontSize: 10 }),
+        UIText(icon).style({ color: "#eef4ff", fontSize: 18, fontWeight: "bold", marginBottom: 2 }), UIText(label).style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }), UIText(hint.split(" ")[0]).style({ color: "#8b9bb8", fontSize: 9 }),
       ).style({ alignItems: "center" }),
     )
       .named(`role-${role}`)
@@ -983,7 +936,7 @@ export function createArenaScene(onBackToMenu: () => void): {
               marginRight: 5,
             }),
           UIButton(
-            UIText(() => (sfxEnabled.value ? "ЗВУК" : "ТИХО")).style({
+            UIText(() => (sfxEnabled.value ? "🔊" : "🔇")).style({
               color: () => (sfxEnabled.value ? "#00f0ff" : "#8b9bb8"),
               fontSize: 9,
               fontWeight: "bold",
@@ -1069,7 +1022,7 @@ export function createArenaScene(onBackToMenu: () => void): {
           pointerEvents: "none",
         }),
     ).style({ width: "100%", alignItems: "center", pointerEvents: "none" }),
-  ).style({ top: 6, left: 8, right: 8, alignItems: "center", pointerEvents: "none" })
+  ).style({ top: 34, left: 8, right: 8, alignItems: "center", pointerEvents: "none" })
 
   // Interactive scrub bar helper
   const updateScrubFromX = (clientX: number) => {
@@ -1138,7 +1091,7 @@ export function createArenaScene(onBackToMenu: () => void): {
       UIRow(
         UIText(() => {
           const events = sys.prevSim?.events ?? []
-          if (!events.length) return "⏱ Таймлайн: метки появятся после первой петли"
+          if (!events.length) return ""
           const labels: Record<string, string> = { laser: "🔴 луч", ricochet: "↗ рикошет", kill: "☠ сбит", ram: "💥 таран", pickup: "✦ ядро", deliver: "◆ доставка", paradox: "⚡ парадокс", portal: "🌀 портал", charge: "⌛ заряд" }
           return "⏱ " + events.slice(0, 5).map(e => `${(e.tick / TPS).toFixed(1)}с ${labels[e.type] || e.type}`).join(" · ")
         }).style({ color: "#c4b5fd", fontSize: 9, textAlign: "center", width: "100%" }),
@@ -1198,7 +1151,7 @@ export function createArenaScene(onBackToMenu: () => void): {
       paddingVertical: 6,
       paddingHorizontal: 8,
     }),
-  ).style({ bottom: 6, left: 8, right: 8, alignItems: "center" })
+  ).style({ bottom: 42, left: 8, right: 8, alignItems: "center" })
 
   // PvP Pass & Play Privacy Curtain Modal
   const curtainModal = UIWidget(
@@ -1309,7 +1262,7 @@ export function createArenaScene(onBackToMenu: () => void): {
         })
         .onClick(() => sys.replayFinal()),
       UIButton(
-        UIText(() => (sys.mode === "prologue" ? "🛡️ СПАСТИ КЛОНА — В БОЙ" : sys.isTutorial.value ? "⚡ В бой с ИИ" : "⚡ Реванш")).style({
+        UIText(() => (sys.mode === "prologue" ? (sys.finalOutcome.value === "win" ? "⚡ В ОБЫЧНЫЙ БОЙ" : "↻ ПОВТОРИТЬ ПРОЛОГ") : sys.isTutorial.value ? "⚡ В бой с ИИ" : "⚡ Реванш")).style({
           color: "#03111c",
           fontSize: 14,
           fontWeight: "bold",
@@ -1325,7 +1278,7 @@ export function createArenaScene(onBackToMenu: () => void): {
           alignItems: "center",
           justifyContent: "center",
         })
-        .onClick(() => sys.startMatch(sys.isTutorial.peek() || sys.mode === "prologue" ? "ai" : sys.mode)),
+        .onClick(() => sys.startMatch(sys.isTutorial.peek() ? "ai" : sys.mode === "prologue" ? (sys.finalOutcome.peek() === "win" ? "ai" : "prologue") : sys.mode)),
       UIButton(UIText("В главное меню").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
         .named("btn-final-menu")
         .style({

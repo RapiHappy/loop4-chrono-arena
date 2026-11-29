@@ -1,60 +1,21 @@
-export type SfxId = "laser" | "pickup" | "ricochet" | "rewind" | "select" | "hit" | "paradox" | "tick"
-const clips: Partial<Record<SfxId, Sound>> = {}
-let unlocked = false
-let loadingStarted = false
-let webAudio: any = null
-export const sfxEnabled = signal(true)
-const synth: Record<SfxId, { start: number; end: number; duration: number; wave: string }> = {
-  laser: { start: 760, end: 180, duration: 0.18, wave: "sawtooth" },
-  pickup: { start: 520, end: 980, duration: 0.13, wave: "sine" },
-  ricochet: { start: 480, end: 1450, duration: 0.11, wave: "triangle" },
-  rewind: { start: 170, end: 720, duration: 0.32, wave: "sawtooth" },
-  select: { start: 620, end: 880, duration: 0.07, wave: "sine" },
-  hit: { start: 180, end: 62, duration: 0.16, wave: "square" },
-  paradox: { start: 940, end: 230, duration: 0.28, wave: "triangle" },
-  tick: { start: 420, end: 360, duration: 0.045, wave: "sine" },
-}
-export function unlockSfx(): void {
-  if (unlocked) return
-  unlocked = true
-  const AudioContextCtor = (globalThis as any).AudioContext || (globalThis as any).webkitAudioContext
-  if (typeof AudioContextCtor === "function") {
-    try { webAudio = new AudioContextCtor(); void webAudio.resume() } catch { webAudio = null }
-  }
-  if (loadingStarted) return
-  loadingStarted = true
-  if (typeof Sound === "undefined" || typeof audio === "undefined" || !audio.supported) return
-  const sources: Record<SfxId, string> = {
-    laser: asset("../assets/sfx/laser.wav"), pickup: asset("../assets/sfx/pickup.wav"),
-    ricochet: asset("../assets/sfx/ricochet.wav"), rewind: asset("../assets/sfx/rewind.wav"),
-    select: asset("../assets/sfx/pickup.wav"), hit: asset("../assets/sfx/laser.wav"),
-    paradox: asset("../assets/sfx/rewind.wav"), tick: asset("../assets/sfx/ricochet.wav"),
-  }
-  for (const key of Object.keys(sources) as SfxId[]) Sound.load(sources[key]).then(s => { clips[key] = s }).catch(() => {})
-}
-function playSynth(id: SfxId, volume: number): boolean {
-  const ctx = webAudio
-  if (!ctx || ctx.state === "closed") return false
-  try {
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") void ctx.resume()
-    const p = synth[id], osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime
-    osc.type = p.wave
-    osc.frequency.setValueAtTime(p.start, now)
-    osc.frequency.exponentialRampToValueAtTime(Math.max(35, p.end), now + p.duration)
-    gain.gain.setValueAtTime(0.0001, now)
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume * 0.11), now + 0.008)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.duration)
-    osc.connect(gain); gain.connect(ctx.destination)
-    osc.start(now); osc.stop(now + p.duration + 0.015)
-    return true
-  } catch { return false }
-}
-export function playSfx(id: SfxId, volume = 0.7): void {
-  if (!unlocked || !sfxEnabled.peek()) return
-  if (playSynth(id, volume)) return
-  if (typeof audio === "undefined" || !audio.supported) return
-  const clip = clips[id]
-  if (!clip || !clip.ready) return
-  try { audio.play(clip, { volume }) } catch {}
-}
-export function toggleSfx(): void { unlockSfx(); sfxEnabled.value = !sfxEnabled.peek() }
+export type SfxId="laser"|"pickup"|"deliver"|"ricochet"|"rewind"|"select"|"hit"|"ram"|"paradox"|"tick"
+const clips:Partial<Record<SfxId,Sound>>={}
+let unlocked=false,loadingStarted=false,ctx:any=null,bounceStep=0,noiseBuffer:any=null
+export const sfxEnabled=signal(true)
+function ensureContext():any{if(!ctx){const C=(globalThis as any).AudioContext||(globalThis as any).webkitAudioContext;if(typeof C==="function")try{ctx=new C()}catch{ctx=null}}if(ctx&&ctx.state==="suspended")try{void ctx.resume()}catch{}return ctx}
+function noiseBufferFor(c:any):any{if(noiseBuffer)return noiseBuffer;const n=Math.max(1,Math.floor(c.sampleRate*.22)),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);noiseBuffer=b;return b}
+function tone(c:any,f0:number,f1:number,d:number,w:string,v:number,delay=0,detune=0,cut=12000):void{const o=c.createOscillator(),fl=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+delay;o.type=w;o.frequency.setValueAtTime(Math.max(20,f0),t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);o.detune.value=detune;fl.type="lowpass";fl.frequency.setValueAtTime(cut,t);fl.Q.value=.7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,v),t+Math.min(.012,d*.18));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}
+function noise(c:any,d:number,v:number,cut:number,delay=0,hp=false):void{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+delay;s.buffer=noiseBufferFor(c);f.type=hp?"highpass":"lowpass";f.frequency.setValueAtTime(cut,t);f.Q.value=.6;g.gain.setValueAtTime(Math.max(.0001,v),t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(c.destination);s.start(t);s.stop(t+d+.02)}
+function synth(id:SfxId,vol:number):boolean{const c=ensureContext();if(!c||c.state==="closed")return false;const v=Math.max(0,Math.min(1,vol));try{
+if(id==="laser"){tone(c,1400,140,.14,"sawtooth",v*.13);tone(c,110,40,.19,"sine",v*.34,.01);noise(c,.055,v*.10,5200,.008,true)}
+else if(id==="ricochet"){bounceStep=(bounceStep+1)%5;const rise=bounceStep*95;tone(c,680+rise,1700+rise,.10,"triangle",v*.20,0,-9);tone(c,720+rise,1900+rise,.085,"sine",v*.15,.004,11);noise(c,.025,v*.07,8500,.002,true)}
+else if(id==="hit"||id==="ram"){tone(c,id==="ram"?130:105,id==="ram"?28:32,id==="ram"?.24:.18,"sine",v*.42);noise(c,.18,v*.18,720,.01);tone(c,220,55,.11,"triangle",v*.12,.015)}
+else if(id==="pickup"||id==="deliver"){const ns=id==="deliver"?[523.25,659.25,783.99]:[659.25,783.99];ns.forEach((q,i)=>tone(c,q,q*1.012,.14,"sine",v*(id==="deliver"?.16:.13),i*.075));if(id==="deliver")tone(c,130.8,98,.22,"sine",v*.12,.01)}
+else if(id==="paradox"){tone(c,90,28,.45,"sawtooth",v*.25);tone(c,92,29,.42,"sine",v*.34,.01,-7);tone(c,1450,2200,.26,"triangle",v*.08,.04,12);noise(c,.22,v*.08,1800,.04,true)}
+else if(id==="rewind"){noise(c,.32,v*.20,6500,0,true);tone(c,500,110,.28,"sawtooth",v*.08,0,-12,2200);for(let i=0;i<5;i++)noise(c,.018,v*.05,2800,i*.045,true)}
+else if(id==="select")tone(c,540,470,.025,"triangle",v*.10)
+else if(id==="tick")tone(c,380,330,.035,"sine",v*.045)
+return true}catch{return false}}
+export function unlockSfx():void{unlocked=true;ensureContext();if(loadingStarted)return;loadingStarted=true;if(typeof Sound==="undefined"||typeof audio==="undefined"||!audio.supported)return;const src:Record<SfxId,string>={laser:asset("../assets/sfx/laser.wav"),pickup:asset("../assets/sfx/pickup.wav"),deliver:asset("../assets/sfx/pickup.wav"),ricochet:asset("../assets/sfx/ricochet.wav"),rewind:asset("../assets/sfx/rewind.wav"),select:asset("../assets/sfx/pickup.wav"),hit:asset("../assets/sfx/laser.wav"),ram:asset("../assets/sfx/laser.wav"),paradox:asset("../assets/sfx/rewind.wav"),tick:asset("../assets/sfx/ricochet.wav")};for(const k of Object.keys(src) as SfxId[])Sound.load(src[k]).then(s=>{clips[k]=s}).catch(()=>{})}
+export function playSfx(id:SfxId,volume=.7):void{if(!unlocked||!sfxEnabled.peek())return;if(synth(id,volume))return;if(typeof audio==="undefined"||!audio.supported)return;const clip=clips[id];if(!clip||!clip.ready)return;try{audio.play(clip,{volume})}catch{}}
+export function toggleSfx():void{unlockSfx();sfxEnabled.value=!sfxEnabled.peek()}

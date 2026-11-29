@@ -72,3 +72,11 @@ lecodes app open             # open it in Xcode, build & run
 - `.lecodesignore` — files a future `lecodes push` would skip
 
 Full command list: `lecodes --help`.
+
+
+## Gameplay quality fixes
+
+- Fresh installs use **Призма-01**; legacy arena values outside the three main maps migrate to Prism.
+- The prologue waits for a real Shield route and judges the actual simulation (clone survives and scripted Sniper is destroyed), rather than auto-playing and forcing a win.
+- Route gestures start only in the player's base. The handle is an explicit hit target; unrelated touches no longer steal route gestures.
+- Title screen uses a compact three-arena selector; portrait safe margins and unit cards were tightened.
