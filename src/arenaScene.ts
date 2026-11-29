@@ -1071,6 +1071,8 @@ export function createArenaScene(onBackToMenu: () => void): {
         makeRoleBtn("sniper", "🎯", "Снайпер", "Лазер 0.4с"),
         UIBox().style({ width: 6 }),
         makeRoleBtn("shield", "🛡️", "Щит", "Зеркало ×4"),
+        UIBox().style({ width: 6 }),
+        makeRoleBtn("eon", "⏳", "Эон", "Сфера 0.45×"),
       ).style({ width: "100%" }),
       UIRow(
         UIButton(UIText("↺ Сброс").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
