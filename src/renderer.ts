@@ -112,15 +112,17 @@ export class ArenaRenderer {
     const arena = getArena(arenaId)
     const isCitadel = arenaId === "citadel"
     const isRift = arenaId === "rift"
+    const isPrism = arenaId === "prism"
+    const isReactor = arenaId === "reactor"
     const c = new Canvas(W, H, { pixelRatio: 2 })
     const bgGrad = c.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.72)
-    bgGrad.addColorStop(0, isRift ? "#211034" : isCitadel ? "#17112b" : "#0e172c")
-    bgGrad.addColorStop(1, isRift ? "#080511" : isCitadel ? "#080612" : "#060a14")
+    bgGrad.addColorStop(0, isReactor ? "#2a1b10" : isPrism ? "#10252d" : isRift ? "#211034" : isCitadel ? "#17112b" : "#0e172c")
+    bgGrad.addColorStop(1, isReactor ? "#080a12" : isPrism ? "#050b14" : isRift ? "#080511" : isCitadel ? "#080612" : "#060a14")
     c.fillStyle = bgGrad
     c.fillRect(0, 0, W, H)
 
     // Tactical grid
-    c.strokeStyle = isRift || isCitadel ? "rgba(168, 85, 247, 0.075)" : "rgba(0, 240, 255, 0.045)"
+    c.strokeStyle = isReactor ? "rgba(251,146,60,0.07)" : isPrism ? "rgba(103,232,249,0.08)" : isRift || isCitadel ? "rgba(168, 85, 247, 0.075)" : "rgba(0, 240, 255, 0.045)"
     c.lineWidth = 1
     for (let g = 50; g < W; g += 50) {
       c.beginPath().moveTo(g, 0).lineTo(g, H).stroke()
@@ -217,6 +219,69 @@ export class ArenaRenderer {
       c.fillStyle = "#f5d0fe"
       c.beginPath().arc(0, 0, 5 + Math.sin(time * 5 + phase) * 1.5, 0, Math.PI * 2).fill()
       c.restore()
+    }
+    c.restore()
+  }
+
+  private drawArenaOverlays(c: Canvas, arenaId: ArenaId, time: number, tick: number): void {
+    const arena = getArena(arenaId)
+    c.save()
+    for (const panel of arena.speedPanels ?? []) {
+      c.fillStyle = "rgba(251,146,60,0.16)"
+      c.strokeStyle = "rgba(251,146,60,0.9)"
+      c.lineWidth = 2
+      c.beginPath().roundRect(panel.x, panel.y, panel.w, panel.h, 12).fill().stroke()
+      c.fillStyle = "#fed7aa"
+      c.font = "bold 12px monospace"
+      c.textAlign = "center"
+      c.fillText("1.6×", panel.x + panel.w / 2, panel.y + panel.h / 2)
+      for (let k=0;k<3;k++) {
+        const yy=panel.y+panel.h/2-18+k*18
+        c.beginPath().moveTo(panel.x+panel.w/2-10,yy).lineTo(panel.x+panel.w/2,yy+6).lineTo(panel.x+panel.w/2+10,yy).stroke()
+      }
+    }
+    for (const m of arena.mirrors ?? []) {
+      c.strokeStyle = "rgba(103,232,249,0.28)"
+      c.lineWidth = 12
+      c.beginPath().moveTo(m[0].x,m[0].y).lineTo(m[1].x,m[1].y).stroke()
+      c.strokeStyle = "#a5f3fc"
+      c.lineWidth = 3
+      c.beginPath().moveTo(m[0].x,m[0].y).lineTo(m[1].x,m[1].y).stroke()
+      c.fillStyle = "#ffffff"
+      c.beginPath().arc(m[0].x,m[0].y,4,0,Math.PI*2).arc(m[1].x,m[1].y,4,0,Math.PI*2).fill()
+    }
+    if (arena.reactorDoor) {
+      const d=arena.reactorDoor, opened=tick>=Math.round(1.5*TPS)
+      c.fillStyle = opened ? "#10111c" : "#6b3414"
+      c.fillRect(d.x,d.y,d.w,d.h)
+      c.strokeStyle = opened ? "rgba(251,146,60,0.45)" : "#fb923c"
+      c.lineWidth = 3
+      c.strokeRect(d.x,d.y,d.w,d.h)
+      if (!opened) {
+        c.strokeStyle="#fed7aa"; c.lineWidth=2
+        c.beginPath().moveTo(d.x+5,d.y+5).lineTo(d.x+d.w-5,d.y+d.h-5).moveTo(d.x+d.w-5,d.y+5).lineTo(d.x+5,d.y+d.h-5).stroke()
+      } else {
+        c.strokeStyle="rgba(251,146,60,0.7)"; c.lineWidth=2
+        c.beginPath().moveTo(d.x+5,d.y+5).lineTo(d.x+5,d.y+d.h-5).moveTo(d.x+d.w-5,d.y+5).lineTo(d.x+d.w-5,d.y+d.h-5).stroke()
+      }
+      c.strokeStyle="rgba(251,146,60,0.45)"; c.lineWidth=3
+      c.beginPath().arc(W/2,H/2,58,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,tick/90)).stroke()
+      c.fillStyle="#fed7aa"; c.font="bold 11px monospace"; c.textAlign="center"
+      c.fillText(opened?"REACTOR OPEN":"1.50s GATE",W/2,H/2+74)
+    }
+    c.restore()
+  }
+
+  private drawEchoMarkers(c: Canvas, sim: SimResult | null): void {
+    if (!sim) return
+    c.save()
+    for (const u of sim.finalUnits) {
+      if (u.alive || u.deathTick < 0) continue
+      c.globalAlpha=0.5+Math.sin(u.deathTick*0.1)*0.12
+      c.strokeStyle="#c084fc"; c.lineWidth=2; c.setLineDash([4,5])
+      c.beginPath().arc(u.x,u.y,22,0,Math.PI*2).stroke(); c.setLineDash([])
+      c.fillStyle="#e9d5ff"; c.font="bold 10px monospace"; c.textAlign="center"
+      c.fillText("☠ 1.8s",u.x,u.y-29)
     }
     c.restore()
   }
@@ -339,6 +404,15 @@ export class ArenaRenderer {
       c.restore()
     }
 
+    if (u.role === "eon" && u.deployed) {
+      c.save()
+      c.globalAlpha=0.14+Math.sin(animTime*3)*0.04
+      c.fillStyle="#a855f7"; c.beginPath().arc(u.x,u.y,88,0,Math.PI*2).fill()
+      c.globalAlpha=0.7; c.strokeStyle="#c084fc"; c.lineWidth=2
+      c.beginPath().arc(u.x,u.y,88,0,Math.PI*2).stroke()
+      for(let k=0;k<12;k++){const a=k*Math.PI/6; c.beginPath().moveTo(u.x+Math.cos(a)*78,u.y+Math.sin(a)*78).lineTo(u.x+Math.cos(a)*88,u.y+Math.sin(a)*88).stroke()}
+      c.restore()
+    }
     if (u.role === "shield" && u.deployed) {
       c.save()
       c.rotate(u.angle)
@@ -371,6 +445,10 @@ export class ArenaRenderer {
           .lineTo(-UNIT_RADIUS + 4, 4.5)
           .closePath()
           .fill()
+      }
+      for (let ghost=5;ghost>=1;ghost--) {
+        c.save(); c.globalAlpha=alpha*(0.11-ghost*0.012); c.translate(-ghost*4,0)
+        c.fillStyle=col; c.beginPath().moveTo(UNIT_RADIUS+3,0).lineTo(2,-UNIT_RADIUS+4).lineTo(-UNIT_RADIUS+1,-UNIT_RADIUS).lineTo(-UNIT_RADIUS+6,-4).lineTo(-UNIT_RADIUS+6,4).lineTo(-UNIT_RADIUS+1,UNIT_RADIUS).lineTo(2,UNIT_RADIUS-4).closePath().fill(); c.restore()
       }
       c.fillStyle = hullDark
       c.strokeStyle = col
@@ -422,7 +500,7 @@ export class ArenaRenderer {
         c.fillStyle = col
         c.beginPath().arc(UNIT_RADIUS + 13, 0, 9 * fScale, 0, Math.PI * 2).stroke()
       }
-    } else {
+    } else if (u.role === "shield") {
       c.fillStyle = hullDark
       c.strokeStyle = col
       c.lineWidth = 2.6
@@ -447,6 +525,14 @@ export class ArenaRenderer {
         else c.lineTo(px, py)
       }
       c.closePath().fill().stroke()
+    } else {
+      c.rotate(animTime*0.45)
+      c.strokeStyle="#c084fc"; c.lineWidth=2.5; c.fillStyle=hullDark
+      c.beginPath().arc(0,0,UNIT_RADIUS-2,0,Math.PI*2).fill().stroke()
+      c.strokeStyle="#e9d5ff"; c.lineWidth=2
+      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,0,0,Math.PI*2).stroke()
+      c.beginPath().ellipse(0,0,UNIT_RADIUS+7,8,Math.PI/2,0,Math.PI*2).stroke()
+      c.fillStyle="#c084fc"; c.beginPath().arc(0,0,6,0,Math.PI*2).fill()
     }
     c.restore()
 
@@ -557,6 +643,8 @@ export class ArenaRenderer {
     c.reset()
     c.drawImage(this.getBgBitmap(input.arenaId), 0, 0)
     this.drawPortals(c, input.arenaId, input.animTime)
+    this.drawArenaOverlays(c, input.arenaId, input.animTime, input.phase === "plan" ? input.previewTick : input.playTick)
+    this.drawEchoMarkers(c, input.prevSim)
 
     if (input.phase === "plan") {
       const teamCol = input.planningTeam === "blue" ? "#00f0ff" : "#ff2e63"
