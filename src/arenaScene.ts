@@ -536,7 +536,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
         this.bulletTimeAccumulator = 0
         this.spawnRing(ev.x, ev.y, "#a855f7", 72)
         this.spawnSparks(ev.x, ev.y, "#ffd166", 12)
-        this.addPopup("⚡ ТАЙМЛАЙН ПЕРЕПИСАН!", ev.x, ev.y - 36, "#ffd166")
+        this.addPopup("▸ ТАЙМЛАЙН ПЕРЕПИСАН!", ev.x, ev.y - 36, "#ffd166")
         this.eventHighlightTimer = 1.2
         this.eventHighlight.value = true
       } else if (ev.type === "portal") {
@@ -583,7 +583,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
       this.phase.value="final";this.phaseBadge.value=rescued?"КЛОН СПАСЁН":"ПРОЛОГ НЕ ПРОЙДЕН"
       this.statusText.value=rescued?"Луч отражён в красного Снайпера":"Поставь Щит на пути луча и поверни зеркало горизонтально"
       this.finalOutcome.value=rescued?"win":"lose";this.finalBadge.value=rescued?"ПРОЛОГ • УСПЕХ":"ПРОЛОГ • ПОПРОБУЙ ЕЩЁ"
-      this.finalTitle.value=rescued?"⚡ ХРОНОЛОГИЯ ИЗМЕНЕНА":"☠ КЛОН ПОГИБ"
+      this.finalTitle.value=rescued?"▸ ХРОНОЛОГИЯ ИЗМЕНЕНА":"▸ КЛОН ПОГИБ"
       this.finalSub.value=rescued?"Ты одним свайпом спас клона и уничтожил Снайпера. Теперь обычная арена.":"Проведи Щит от нижней базы к линии луча (примерно y=330) и оставь зеркало горизонтальным. Бегун проходит ядро на y=470 и остаётся за Щитом; выстрел Снайпера — около 1.80с."
       this.finalScoreText.value=rescued?"+1":"0";this.finalParadoxText.value=rescued?"СПАСЁН":"1.80с"
       this.finalDiffText.value="Бегун движется к ядру • Снайпер выстреливает на 1.80с • Щит отражает луч"
@@ -639,7 +639,7 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     if (this.round.peek() >= this.maxRounds.peek()) {
       if (this.mode !== "tutorial" && this.round.peek() === 4 && sc.blue === sc.red && sc.blueAlive === sc.redAlive) {
         this.maxRounds.value = 5
-        this.addPopup("⚡ НИЧЬЯ — ОВЕРТАЙМ!", W / 2, H / 2, "#ffd166")
+        this.addPopup("▸ НИЧЬЯ — ОВЕРТАЙМ!", W / 2, H / 2, "#ffd166")
         this.startRewind()
         return
       }
@@ -677,24 +677,24 @@ export class ArenaSystem extends System<"arena", Scene2D> {
     if (this.mode === "tutorial") {
       this.finalOutcome.value = "win"
       this.finalBadge.value = "ОБУЧЕНИЕ ПРОЙДЕНО"
-      this.finalTitle.value = "🎓 ТЫ ОСВОИЛ ХРОНО-АРЕНУ!"
+      this.finalTitle.value = "▸ ТЫ ОСВОИЛ ХРОНО-АРЕНУ!"
       this.finalSub.value = "Бегун забирает ядра, Снайпер сбивает цели, Щит отражает лазер и меняет прошлое!"
     } else if (this.mode === "pvp") {
       this.finalOutcome.value = winner === "draw" ? "draw" : "win"
       this.finalBadge.value = "ДУЭЛЬ ЗАВЕРШЕНА"
       this.finalTitle.value =
-        winner === "blue" ? "🔵 ПОБЕДА СИНИХ!" : winner === "red" ? "🔴 ПОБЕДА КРАСНЫХ!" : "🤝 НИЧЬЯ!"
+        winner === "blue" ? "▸ ПОБЕДА СИНИХ!" : winner === "red" ? "▸ ПОБЕДА КРАСНЫХ!" : "▸ НИЧЬЯ!"
       this.finalSub.value = `Выжило роботов: Синие ${sc.blueAlive} — Красные ${sc.redAlive}`
     } else {
       const won = winner === "blue"
       this.finalOutcome.value = won ? "win" : winner === "draw" ? "draw" : "lose"
       this.finalBadge.value = won ? "ХРОНО-ПОБЕДА" : winner === "draw" ? "РАВЕНСТВО" : "ПОРАЖЕНИЕ"
-      this.finalTitle.value = won ? "🏆 ТЫ ПЕРЕИГРАЛ ВРЕМЯ!" : winner === "draw" ? "🤝 БОЕВАЯ НИЧЬЯ" : "💀 ПЕТЛЯ ПРОИГРАНА"
+      this.finalTitle.value = won ? "▸ ТЫ ПЕРЕИГРАЛ ВРЕМЯ!" : winner === "draw" ? "▸ БОЕВАЯ НИЧЬЯ" : "▸ ПЕТЛЯ ПРОИГРАНА"
       let sub = `Выжило роботов: Ты ${sc.blueAlive} — Соперник ${sc.redAlive}`
       if (won) {
         const unlockedNow = recordAiWin()
         if (unlockedNow) {
-          sub += "\n🔓 Открыта способность ФОРСАЖ (+15% скорость Бегуна)!"
+          sub += "\n▸ Открыта способность ФОРСАЖ (+15% скорость Бегуна)!"
           console.log("[LOOP4] abilityUnlocked=overclock")
         }
       }
@@ -840,34 +840,15 @@ export function createArenaScene(onBackToMenu: () => void): {
   const scene = new Scene2D({ background: "#070b14", filter: "linear" }).system(ArenaSystem)
   const sys = scene.arena
 
-  const makeRoleBtn = (role: Role, icon: string, label: string, hint: string) =>
-    UIButton(
-      UIColumn(
-        UIText(icon).style({ color: "#eef4ff", fontSize: 18, fontWeight: "bold", marginBottom: 2 }), UIText(label).style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }), UIText(hint.split(" ")[0]).style({ color: "#8b9bb8", fontSize: 9 }),
-      ).style({ alignItems: "center" }),
-    )
+  const makeRoleBtn = (role: Role, symbol: string, label: string, hint: string, accent: string) =>
+    UIButton(UIColumn(
+      UIBox().style({ width: "100%", height: 3, backgroundColor: accent, marginBottom: 5 }),
+      UIText(symbol).style({ color: accent, fontSize: 14, fontWeight: "bold", marginBottom: 1 }),
+      UIText(label).style({ color: "#eef4ff", fontSize: 11, fontWeight: "bold" }),
+      UIText(hint.split(" ")[0]).style({ color: "#94a3b8", fontSize: 9 }),
+    ).style({ width: "100%", alignItems: "center" }))
       .named(`role-${role}`)
-      .style({
-        flex: 1,
-        backgroundColor: () =>
-          sys.selectedRole.value === role
-            ? sys.planningTeam.value === "red"
-              ? "rgba(255,46,99,0.22)"
-              : "rgba(0,240,255,0.20)"
-            : "#0b1224",
-        borderWidth: 1.5,
-        borderColor: () =>
-          sys.selectedRole.value === role
-            ? sys.planningTeam.value === "red"
-              ? "#ff2e63"
-              : "#00f0ff"
-            : "rgba(255,255,255,0.14)",
-        borderRadius: 12,
-        paddingVertical: 7,
-        paddingHorizontal: 4,
-        alignItems: "center",
-        justifyContent: "center",
-      })
+      .style({ flex: 1, backgroundColor: () => sys.selectedRole.value === role ? "rgba(255,255,255,0.09)" : "#0b1224", borderWidth: 1.5, borderColor: () => sys.selectedRole.value === role ? accent : "#273449", borderRadius: 8, paddingVertical: 6, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" })
       .onClick(() => sys.selectRole(role))
 
   // Top HUD widget
@@ -895,7 +876,7 @@ export function createArenaScene(onBackToMenu: () => void): {
             : sys.isTutorial.value
               ? `ОБУЧЕНИЕ ${sys.round.value} / ${sys.maxRounds.value}`
               : sys.round.value > 4
-                ? "⚡ ОВЕРТАЙМ 5/5"
+                ? "▸ ОВЕРТАЙМ 5/5"
                 : `РАУНД ${sys.round.value} / ${sys.maxRounds.value}`,
         )
           .named("round-pill")
@@ -936,7 +917,7 @@ export function createArenaScene(onBackToMenu: () => void): {
               marginRight: 5,
             }),
           UIButton(
-            UIText(() => (sfxEnabled.value ? "🔊" : "🔇")).style({
+            UIText(() => (sfxEnabled.value ? "SFX ON" : "SFX OFF")).style({
               color: () => (sfxEnabled.value ? "#00f0ff" : "#8b9bb8"),
               fontSize: 9,
               fontWeight: "bold",
@@ -1084,7 +1065,7 @@ export function createArenaScene(onBackToMenu: () => void): {
             paddingHorizontal: 8,
           })
           .onClick(() => sys.stepPreviewTime(30)),
-        UIText(() => `⏱ ${(sys.previewTick.value / TPS).toFixed(1)}с`)
+        UIText(() => `▸ ${(sys.previewTick.value / TPS).toFixed(1)}с`)
           .named("time-val")
           .style({ color: "#00f0ff", fontSize: 12, fontWeight: "bold", marginLeft: 8, width: 52, textAlign: "right" }),
       ).style({ width: "100%", alignItems: "center" }),
@@ -1092,30 +1073,30 @@ export function createArenaScene(onBackToMenu: () => void): {
         UIText(() => {
           const events = sys.prevSim?.events ?? []
           if (!events.length) return ""
-          const labels: Record<string, string> = { laser: "🔴 луч", ricochet: "↗ рикошет", kill: "☠ сбит", ram: "💥 таран", pickup: "✦ ядро", deliver: "◆ доставка", paradox: "⚡ парадокс", portal: "🌀 портал", charge: "⌛ заряд" }
-          return "⏱ " + events.slice(0, 5).map(e => `${(e.tick / TPS).toFixed(1)}с ${labels[e.type] || e.type}`).join(" · ")
+          const labels: Record<string, string> = { laser: "▸ луч", ricochet: "▸ рикошет", kill: "▸ сбит", ram: "▸ таран", pickup: "✦ ядро", deliver: "◆ доставка", paradox: "▸ парадокс", portal: "▸ портал", charge: "▸ заряд" }
+          return "▸ " + events.slice(0, 5).map(e => `${(e.tick / TPS).toFixed(1)}с ${labels[e.type] || e.type}`).join(" · ")
         }).style({ color: "#c4b5fd", fontSize: 9, textAlign: "center", width: "100%" }),
       ).style({ width: "100%", marginTop: 2, marginBottom: 2 }),
       UIRow(
-        UIText(() => `⚡ Запас хода: ${sys.energyPct.value}%`).style({ color: "#8b9bb8", fontSize: 10, fontWeight: "bold" }),
+        UIText(() => `// ЗАПАС ХОДА: ${sys.energyPct.value}%`).style({ color: "#8b9bb8", fontSize: 10, fontWeight: "bold" }),
       ).style({ width: "100%", justifyContent: "space-between", marginTop: 1, marginBottom: 3 }),
       UIRow(
-        makeRoleBtn("runner", "🏃", "Бегун", "Ядра + Таран"),
+        makeRoleBtn("runner", "▸", "Бегун", "Ядра + Таран", "#00e5ff"),
         UIBox().style({ width: 6 }),
-        makeRoleBtn("sniper", "🎯", "Снайпер", "Лазер 0.4с"),
+        makeRoleBtn("sniper", "⌖", "Снайпер", "Рельсотрон", "#fb7185"),
         UIBox().style({ width: 6 }),
-        makeRoleBtn("shield", "🛡️", "Щит", "Зеркало ×4"),
+        makeRoleBtn("shield", "◈", "Щит", "Рикошет ×4", "#00f5a0"),
         UIBox().style({ width: 6 }),
-        makeRoleBtn("eon", "⏳", "Эон", "Сфера 0.45×"),
+        makeRoleBtn("eon", "◎", "Эон", "Купол 0.45×", "#a855f7"),
       ).style({ width: "100%" }),
       UIRow(
-        UIButton(UIText("↺ Сброс").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
+        UIButton(UIText("↺ СБРОС").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
           .named("btn-clear")
           .style({
             backgroundColor: "rgba(255,255,255,0.08)",
             borderWidth: 1,
             borderColor: "rgba(255,255,255,0.16)",
-            borderRadius: 12,
+            borderRadius: 8,
             paddingVertical: 9,
             paddingHorizontal: 14,
             marginRight: 8,
@@ -1124,16 +1105,17 @@ export function createArenaScene(onBackToMenu: () => void): {
         UIButton(
           UIText(() =>
             sys.mode === "pvp" && sys.planningTeam.value === "blue"
-              ? "✓ ПОДТВЕРДИТЬ ХОД СИНИХ"
-              : "▶ ЗАПУСК ПЕТЛИ (4.0с)",
-          ).style({ color: "#03111c", fontSize: 13, fontWeight: "bold" }),
+              ? "▸ ПОДТВЕРДИТЬ ХОД СИНИХ"
+              : sys.hasDraft.value ? "▸ ЗАПУСК (4.0с)" : "НАРИСУЙ ПУТЬ НА АРЕНЕ",
+          ).style({ color: () => sys.hasDraft.value && sys.phase.value === "plan" ? "#04101c" : "#94a3b8", fontSize: 12, fontWeight: "bold" }),
         )
           .named("btn-launch")
           .style({
             flex: 1,
-            backgroundColor: () => (sys.hasDraft.value && sys.phase.value === "plan" ? "#00d2ff" : "#1c3352"),
-            opacity: () => (sys.hasDraft.value && sys.phase.value === "plan" ? 1 : 0.45),
-            borderRadius: 12,
+            backgroundColor: () => (sys.hasDraft.value && sys.phase.value === "plan" ? "#00e5ff" : "#111b2b"),
+            borderWidth: 1.5,
+            borderColor: () => (sys.hasDraft.value && sys.phase.value === "plan" ? "#b8f7ff" : "#334155"),
+            borderRadius: 8,
             paddingVertical: 9,
             paddingHorizontal: 12,
             alignItems: "center",
@@ -1227,7 +1209,7 @@ export function createArenaScene(onBackToMenu: () => void): {
         }),
         UIColumn(
           UIText(() => sys.finalParadoxText.value).style({ color: "#a855f7", fontSize: 20, fontWeight: "bold" }),
-          UIText("⚡ Парадоксы").style({ color: "#8b9bb8", fontSize: 11 }),
+          UIText("▸ Парадоксы").style({ color: "#8b9bb8", fontSize: 11 }),
         ).style({
           flex: 1,
           backgroundColor: "rgba(255,255,255,0.05)",
@@ -1247,7 +1229,7 @@ export function createArenaScene(onBackToMenu: () => void): {
         marginBottom: 12,
         width: "100%",
       }),
-      UIButton(UIText("🔁 Пересмотреть финальный замес").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
+      UIButton(UIText("▸ Пересмотреть финальный замес").style({ color: "#eef4ff", fontSize: 13, fontWeight: "bold" }))
         .named("btn-replay-final")
         .style({
           width: "100%",
@@ -1262,7 +1244,7 @@ export function createArenaScene(onBackToMenu: () => void): {
         })
         .onClick(() => sys.replayFinal()),
       UIButton(
-        UIText(() => (sys.mode === "prologue" ? (sys.finalOutcome.value === "win" ? "⚡ В ОБЫЧНЫЙ БОЙ" : "↻ ПОВТОРИТЬ ПРОЛОГ") : sys.isTutorial.value ? "⚡ В бой с ИИ" : "⚡ Реванш")).style({
+        UIText(() => (sys.mode === "prologue" ? (sys.finalOutcome.value === "win" ? "▸ В ОБЫЧНЫЙ БОЙ" : "↻ ПОВТОРИТЬ ПРОЛОГ") : sys.isTutorial.value ? "▸ В бой с ИИ" : "▸ Реванш")).style({
           color: "#03111c",
           fontSize: 14,
           fontWeight: "bold",

@@ -220,7 +220,7 @@ export class ArenaRenderer {
       }
       // Rotating spiral filaments and deterministic sparks make the portals read as vortices.
       for(let arm=0;arm<4;arm++){c.save();c.rotate(time*(arm%2? -1.1:1.35)+phase+arm*Math.PI/2);c.strokeStyle=arm%2?"rgba(255,255,255,0.78)":"rgba(192,132,252,0.9)";c.lineWidth=1.5;c.beginPath().arc(0,0,p.radius-9,-1.25,0.55).stroke();c.restore()}
-      for(let spark=0;spark<7;spark++){const q=time*2.2+phase+spark*2.399,r0=p.radius+5+((spark*7)%11);c.fillStyle="rgba(245,208,254,0.8)";c.beginPath().arc(Math.cos(q)*r0,Math.sin(q)*r0,1.2+(spark%3)*0.35,0,Math.PI*2).fill()}
+      for(let spark=0;spark<3;spark++){const q=time*2.2+phase+spark*2.399,r0=p.radius+5+((spark*7)%11);c.fillStyle="rgba(245,208,254,0.8)";c.beginPath().arc(Math.cos(q)*r0,Math.sin(q)*r0,1.2+(spark%3)*0.35,0,Math.PI*2).fill()}
       c.fillStyle = "#f5d0fe"
       c.beginPath().arc(0, 0, 5 + Math.sin(time * 5 + phase) * 1.5, 0, Math.PI * 2).fill()
       c.restore()
@@ -559,7 +559,7 @@ export class ArenaRenderer {
     if(u.role==="runner"){c.fillStyle="#07101d";c.strokeStyle=col;c.lineWidth=1.7;c.beginPath().moveTo(20,0).lineTo(6,-13).lineTo(-7,-12).lineTo(-18,-19).lineTo(-13,-5).lineTo(-16,0).lineTo(-13,5).lineTo(-18,19).lineTo(-7,12).lineTo(6,13).closePath().fill().stroke();c.fillStyle="#8ffcff";c.beginPath().moveTo(9,-3).lineTo(2,-6).lineTo(-4,-4).lineTo(-4,4).lineTo(2,6).closePath().fill();for(const side of [-1,1]){c.fillStyle="#00eaff";c.globalAlpha=alpha*(.5+.5*Math.sin(animTime*28+side));c.beginPath().moveTo(-13,side*5).lineTo(-24,side*9).lineTo(-17,side*2).closePath().fill()}}
     else if(u.role==="sniper"){c.fillStyle="#101a2d";c.strokeStyle=col;c.lineWidth=2;c.beginPath();for(let k=0;k<8;k++){const q=Math.PI/8+k*Math.PI/4,x=Math.cos(q)*18,y=Math.sin(q)*18;k===0?c.moveTo(x,y):c.lineTo(x,y)}c.closePath().fill().stroke();c.strokeStyle="#7b91b6";c.lineWidth=3;for(const side of [-1,1]){c.beginPath().moveTo(-7,side*9).lineTo(-20,side*15).lineTo(-25,side*12).stroke()}const recoil=(u.recoil||0)*5;c.fillStyle="#1e3555";c.strokeStyle="#b9d8ff";c.lineWidth=1.5;c.beginPath().roundRect(1-recoil,-8,26,5,2).fill().stroke();c.beginPath().roundRect(1-recoil,3,26,5,2).fill().stroke();c.fillStyle="#ffd166";c.beginPath().roundRect(4-recoil,-2,18,4,2).fill()}
     else if(u.role==="shield"){c.fillStyle="#102238";c.strokeStyle="#00f5a0";c.lineWidth=2;c.beginPath().moveTo(18,0).lineTo(8,-16).lineTo(-8,-16).lineTo(-18,-7).lineTo(-18,7).lineTo(-8,16).lineTo(8,16).closePath().fill().stroke();for(const side of [-1,1]){c.fillStyle="#1c4051";c.strokeStyle="#9fffe0";c.beginPath().moveTo(-3,side*8).lineTo(-17,side*18).lineTo(-22,side*15).lineTo(-13,side*4).closePath().fill().stroke()}c.fillStyle="#eafff8";c.beginPath().arc(0,0,5,0,Math.PI*2).fill()}
-    else{c.fillStyle="rgba(168,85,247,0.18)";c.strokeStyle="#d8b4fe";c.lineWidth=2;c.beginPath().arc(0,0,21,0,Math.PI*2).fill().stroke();c.save();c.rotate(animTime*1.35);c.strokeStyle="#f5d0fe";c.lineWidth=2.5;c.beginPath().ellipse(0,0,29,9,0,0,Math.PI*2).stroke();c.restore();c.save();c.rotate(-animTime*1.7);c.strokeStyle="#a78bfa";c.lineWidth=2;c.beginPath().ellipse(0,0,25,7,0,0,Math.PI*2).stroke();c.restore();c.strokeStyle="rgba(237,233,254,0.6)";c.lineWidth=1;for(let k=0;k<16;k++){const q=k*Math.PI/8,r1=25,r2=k%2===0?30:27;c.beginPath().moveTo(Math.cos(q)*r1,Math.sin(q)*r1).lineTo(Math.cos(q)*r2,Math.sin(q)*r2).stroke()}c.fillStyle="#fff";c.beginPath().arc(0,0,5.5,0,Math.PI*2).fill()}
+    else{c.fillStyle="rgba(168,85,247,0.18)";c.strokeStyle="#d8b4fe";c.lineWidth=2;c.beginPath().arc(0,0,21,0,Math.PI*2).fill().stroke();c.save();c.rotate(animTime*1.35);c.strokeStyle="#f5d0fe";c.lineWidth=2.5;c.beginPath().ellipse(0,0,29,9,0,0,Math.PI*2).stroke();c.restore();c.save();c.rotate(-animTime*1.7);c.strokeStyle="#a78bfa";c.lineWidth=2;c.beginPath().ellipse(0,0,25,7,0,0,Math.PI*2).stroke();c.restore();c.strokeStyle="rgba(237,233,254,0.6)";c.lineWidth=1;for(let k=0;k<8;k++){const q=k*Math.PI/4,r1=25,r2=k%2===0?30:27;c.beginPath().moveTo(Math.cos(q)*r1,Math.sin(q)*r1).lineTo(Math.cos(q)*r2,Math.sin(q)*r2).stroke()}c.fillStyle="#fff";c.beginPath().arc(0,0,5.5,0,Math.PI*2).fill()}
     c.restore();c.restore()
 
     // Round badge
@@ -942,8 +942,8 @@ export class ArenaRenderer {
       c.fillStyle = "rgba(8, 12, 24, 0.18)"
       c.fillRect(0, 0, W, H)
       c.fillStyle = "rgba(0, 240, 255, 0.065)"
-      for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2)
-      for (let i = 0; i < 3; i++) {
+      for (let y = 0; y < H; y += 12) c.fillRect(0, y, W, 2)
+      for (let i = 0; i < 2; i++) {
         const gy = ((Math.sin(input.animTime * 27 + i * 2.1) * 0.5 + 0.5) * (H - 40)) + 20
         c.fillStyle = i % 2 === 0 ? "rgba(0, 240, 255, 0.18)" : "rgba(255, 46, 99, 0.18)"
         c.fillRect(0, gy, W, 4)
