@@ -226,6 +226,7 @@ export class ArenaRenderer {
   private drawArenaOverlays(c: Canvas, arenaId: ArenaId, time: number, tick: number): void {
     const arena = getArena(arenaId)
     c.save()
+    c.globalAlpha = 0.94 + Math.sin(time * 4) * 0.06
     for (const panel of arena.speedPanels ?? []) {
       c.fillStyle = "rgba(251,146,60,0.16)"
       c.strokeStyle = "rgba(251,146,60,0.9)"
